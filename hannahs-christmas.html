@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1a14">
+<meta name="description" content="Hannah's Christmas Gnome Hunt: a 16-bit Christmas point-and-click adventure in ten rooms, from Easy to Expert. Free, in your browser, on phone or computer.">
+<title>Hannah's Christmas Gnome Hunt</title>
+<style>
+  :root{--bg:#0e1a14;--panel:#16281e;--ink:#f4ecdc;--dim:#b8c8b0;--gold:#ffd04a;--red:#e04050;--green:#5ccc6a;--line:#2a4434}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+  body{background:radial-gradient(ellipse at top,#1e3a2a,var(--bg) 60%)}
+  main{max-width:760px;margin:0 auto;padding:30px 18px 40px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
+  h1{color:var(--gold);letter-spacing:.05em;font-size:clamp(28px,7vw,44px);margin:0;text-shadow:0 2px 0 #000}
+  .tag{color:var(--dim);letter-spacing:.18em;text-transform:uppercase;font-size:12px;margin:0}
+  p{max-width:36rem;line-height:1.6;margin:0;font-size:16px}
+  .g{color:var(--green);font-weight:bold}.r{color:var(--red);font-weight:bold}
+  canvas{width:min(100%,480px);aspect-ratio:4/3;image-rendering:pixelated;border:3px solid var(--line);border-radius:8px;background:#000}
+  .levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;width:100%;text-align:left;font-size:14px}
+  .levels div{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+  .levels b{color:var(--gold);margin-right:6px}
+  .levels span{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  .links{display:flex;gap:10px;width:min(100%,420px)}
+  .links a{flex:1;text-align:center;text-decoration:none;color:var(--ink);border:2px solid var(--gold);border-radius:8px;padding:12px 6px;font-size:16px}
+  .links a:hover,.links a:focus-visible,.links a.rec{background:var(--gold);color:#1a1408;outline:none}
+  small{color:var(--dim);font-size:13px;line-height:1.5;max-width:36rem}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Hannah's Christmas Gnome Hunt</h1>
+    <p class="tag">A Christmas Eve adventure · ten rooms · Easy to Expert</p>
+  </div>
+  <canvas id="art" width="160" height="120" aria-label="Two Christmas gnomes in the snow"></canvas>
+  <p>It's Christmas Eve at Grandma and Grandpa's farmhouse, and the two porch gnomes have come to life! Find <span class="g">Geremy</span> (in green) and <span class="r">Poppy</span> (in red) in every room to open the way to the next, all the way to the little chapel on the hill by midnight.</p>
+  <div class="links"><a href="hannahs-christmas-mobile.html" data-touch>Play on a phone</a><a href="hannahs-christmas-desktop.html" data-mouse>Play on a computer</a></div>
+  <div class="levels">
+    <div><b>1</b>Hannah's Bedroom<span>Easy</span></div><div><b>2</b>The Landing<span>Easy</span></div>
+    <div><b>3</b>Grandma's Kitchen<span>Easy</span></div><div><b>4</b>The Living Room<span>Normal</span></div>
+    <div><b>5</b>The Parlour<span>Normal</span></div><div><b>6</b>Grandpa's Study<span>Normal</span></div>
+    <div><b>7</b>The Attic<span>Hard</span></div><div><b>8</b>The Snowy Garden<span>Hard</span></div>
+    <div><b>9</b>The Old Barn<span>Expert</span></div><div><b>10</b>The Chapel on the Hill<span>Expert</span></div>
+  </div>
+  <small>About two hours · unlimited hints · save any time. Works with touch or mouse.</small>
+</main>
+<script>
+  const touch = matchMedia("(pointer: coarse)").matches;
+  document.querySelector(touch ? "[data-touch]" : "[data-mouse]").classList.add("rec");
+  const c = document.getElementById("art"), x = c.getContext("2d");
+  const R = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  const tri = (cx, top, bot, hw, col) => { x.fillStyle = col; for (let y = top; y < bot; y++){ const w = (y - top) / (bot - top) * hw; x.fillRect(Math.round(cx - w), y, Math.round(w * 2) + 1, 1); } };
+  function gnome(cx, by, main, beard){ R(cx - 6, by - 3, 5, 3, "#3a2414"); R(cx + 1, by - 3, 5, 3, "#3a2414"); R(cx - 6, by - 14, 12, 11, main); R(cx - 7, by - 7, 14, 2, "#2a1a10"); R(cx - 4, by - 20, 8, 6, "#f2c8a0");
+    if (beard) tri(cx, by - 17, by - 8, 5, "#f4f4f8"); else { R(cx - 6, by - 19, 2, 8, "#f0b030"); R(cx + 4, by - 19, 2, 8, "#f0b030"); }
+    R(cx - 1, by - 18, 3, 2, "#ea8e80"); tri(cx, by - 38, by - 19, 7, main); R(cx - 7, by - 21, 14, 2, "#ffffff"); R(cx - 1, by - 40, 3, 3, "#ffffff"); }
+  let t = 0;
+  function draw(){
+    t += 0.016;
+    for (let y = 0; y < 80; y++){ const k = y / 80; R(0, y, 160, 1, `rgb(${10 + k * 30},${16 + k * 40},${48 + k * 70})`); }
+    for (let i = 0; i < 40; i++){ const sx = (i * 37) % 160, sy = (i * 53) % 60; R(sx, sy, 1, 1, Math.sin(t * 2 + i) > 0.5 ? "#fff" : "#8a93b0"); }
+    R(122, 12, 12, 12, "#f6f2dc"); R(124, 10, 8, 16, "#f6f2dc"); R(120, 14, 16, 8, "#f6f2dc");
+    R(0, 70, 160, 50, "#dde6f4"); R(0, 70, 160, 2, "#ffffff");
+    R(60, 40, 40, 30, "#7a3a24"); tri(80, 24, 41, 24, "#eef2fa"); R(76, 54, 8, 16, "#3a1a10"); R(66, 48, 6, 6, "#ffd070"); R(88, 48, 6, 6, "#ffd070"); tri(80, 14, 22, 2, "#ffe060");
+    [[18, 72], [140, 74], [34, 66]].forEach(([tx, ty]) => { tri(tx, ty - 28, ty, 10, "#1e5a2c"); R(tx - 1, ty, 3, 4, "#5a3a1a"); });
+    gnome(56, 104 + Math.round(Math.sin(t * 4)), "#d02a3a", false);
+    gnome(104, 104 + Math.round(Math.sin(t * 4 + 1.7)), "#2f9a44", true);
+    for (let i = 0; i < 50; i++){ const sx = (i * 29 + Math.sin(t + i) * 4 + 320) % 160, sy = (i * 41 + t * (10 + i % 7)) % 120; R(sx, sy, 1, 1, "#ffffff"); }
+    requestAnimationFrame(draw);
+  }
+  draw();
+</script>
+</body>
+</html>
