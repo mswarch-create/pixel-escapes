@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07090f">
+<title>The Silver Amulet</title>
+<style>
+:root{--bg:#07090f;--panel:#0f1520;--ink:#ddd5c4;--dim:#7d8594;--amber:#f0b44c;--storm:#d49a9a;--line:#232e3d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Courier New",ui-monospace,Consolas,monospace}
+body{display:flex;justify-content:center;min-height:100%}
+#game{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 12px;position:relative}
+#hud{display:flex;justify-content:space-between;width:100%;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);gap:4px 14px;flex-wrap:wrap}
+#hud b{color:var(--amber);font-weight:normal}
+#hud .warn,#hud .warn b{color:var(--storm)}
+#hudDiff{color:var(--amber)}
+#stage{position:relative;line-height:0;border:2px solid var(--line);box-shadow:0 0 0 4px #000,0 10px 30px #000}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#scene{cursor:crosshair;touch-action:none}
+#side{display:flex;flex-direction:column;gap:8px;width:100%}
+#label{min-height:18px;font-size:14px;color:var(--amber);letter-spacing:.06em;text-transform:uppercase;width:100%;text-align:center}
+#msg{width:100%;min-height:92px;max-height:150px;overflow-y:auto;background:var(--panel);border:2px solid var(--line);padding:8px 12px;font-size:15px;line-height:1.45;white-space:pre-wrap}
+#msg .storm{color:var(--storm);font-style:italic}
+#bar{display:flex;gap:10px;align-items:center;width:100%;justify-content:space-between;flex-wrap:wrap}
+#inv{display:flex;gap:6px;min-height:46px;flex-wrap:wrap}
+.slot{width:46px;height:46px;background:var(--panel);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.slot.sel{border-color:var(--amber);box-shadow:0 0 8px var(--amber)}
+.slot canvas{width:36px;height:36px}
+.slot.empty{cursor:default;opacity:.35}
+#btns{display:flex;gap:6px;flex-wrap:wrap}
+button{background:transparent;color:var(--dim);border:2px solid var(--line);font-family:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;cursor:pointer}
+button:hover{color:var(--amber);border-color:var(--amber)}
+.mob{display:none}
+.overlay{position:absolute;inset:0;background:rgba(5,7,12,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;line-height:1.5;z-index:5;overflow-y:auto}
+.overlay{justify-content:flex-start}
+.overlay>:first-child{margin-top:auto!important}
+.overlay>:last-child{margin-bottom:auto}
+.overlay h1{color:var(--amber);font-size:28px;letter-spacing:.14em;margin:0 0 6px;text-transform:uppercase}
+.overlay h2{color:var(--dim);font-size:13px;letter-spacing:.2em;margin:0 0 10px;text-transform:uppercase;font-weight:normal}
+.overlay p{max-width:34rem;margin:0 0 12px;font-size:15px}
+.overlay .how{color:var(--dim);font-size:13px}
+.overlay .row{display:flex;gap:10px;margin-top:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.overlay button,.overlay a{font-size:14px;padding:8px 16px;color:var(--amber);border:2px solid var(--amber);text-decoration:none;letter-spacing:.08em;text-transform:uppercase;font-family:inherit}
+.diff{display:inline-block;border:1px solid var(--amber);color:var(--amber);padding:2px 10px;font-size:12px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:14px}
+#panel{position:absolute;inset:0;background:rgba(5,7,12,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1.3;z-index:4;padding:34px 10px 10px;text-align:center}
+#panelBody{display:flex;flex-direction:column;align-items:center;gap:9px;flex:none;transform-origin:center center}
+#panel .ptitle{color:var(--amber);letter-spacing:.14em;text-transform:uppercase;font-size:15px}
+#panel .pnote{color:var(--dim);font-size:13px;max-width:30rem;line-height:1.45}
+#panelClose{position:absolute;top:6px;right:6px;z-index:1;background:var(--panel)}
+.dials{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial button{width:44px;padding:3px 0;font-size:13px;color:var(--amber)}
+.dial .val{min-width:44px;height:42px;padding:0 4px;display:flex;align-items:center;justify-content:center;background:#141008;border:2px solid #8a6a22;color:#ffe08a;font-size:24px;font-weight:bold;box-shadow:inset 0 0 10px #000}
+.keys{display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+.keys button{height:44px;font-size:18px;color:var(--amber)}
+.lcd{min-width:14rem;padding:8px 14px;background:#06140c;border:2px solid #2f6a4a;color:#7dffb0;font-size:24px;letter-spacing:.3em;text-shadow:0 0 6px #3dff90;min-height:46px}
+.seqbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:34rem}
+.seqbtns button{min-width:54px;min-height:46px;font-size:15px;color:var(--ink)}
+.seqshow{display:flex;gap:6px;min-height:34px}
+.seqshow span{min-width:32px;height:32px;padding:0 4px;border:2px solid #8a6a22;color:#ffe08a;display:flex;align-items:center;justify-content:center;font-size:16px;background:#141008}
+.grid{display:grid;gap:6px}
+.grid button{width:58px;height:58px;font-size:12px;border-width:3px}
+.grid button.on{background:#7dffb0;border-color:#c8ffe0;box-shadow:0 0 12px #3dff90;color:#06140c}
+.grid button.off{background:#2a0c0c;border-color:#6a2a2a;color:#d49a9a}
+.choices{display:flex;flex-direction:column;gap:8px;min-width:16rem}
+.choices button{font-size:14px;padding:10px;color:var(--ink);text-transform:none;letter-spacing:.02em}
+.term{width:min(560px,92vw);height:min(330px,60vh);background:#020a06;border:2px solid #2f6a4a;color:#7dffb0;font-size:14px;line-height:1.4;text-align:left;display:flex;flex-direction:column;box-shadow:inset 0 0 30px rgba(61,255,144,.08)}
+.term .out{flex:1;overflow-y:auto;padding:10px 12px;white-space:pre-wrap;text-shadow:0 0 4px rgba(61,255,144,.6)}
+.term form{display:flex;border-top:1px solid #2f6a4a;margin:0}
+.term form span{padding:8px 0 8px 10px}
+.term input{flex:1;background:transparent;border:0;outline:0;color:#c8ffe0;font:inherit;padding:8px;font-size:16px}
+.page{width:min(380px,86vw);min-height:250px;background:#e8dcc0;color:#2a1d10;border:3px solid #8a7a50;padding:16px 20px;text-align:left;font-family:Georgia,serif;font-size:15px;line-height:1.55;box-shadow:0 6px 20px #000}
+.page h3{margin:0 0 8px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;text-align:center;color:#5a3b24}
+.page ol{margin:0;padding-left:26px}
+.pager{display:flex;gap:10px;align-items:center}
+.slidewrap{display:flex;gap:14px;align-items:center}
+.slide{display:grid;gap:2px;background:#05070c;border:3px solid #8a6a22;padding:2px}
+.stile{padding:0;border:0;image-rendering:pixelated;background-repeat:no-repeat;position:relative;cursor:pointer}
+.stile:hover{outline:2px solid var(--amber);outline-offset:-2px}
+.stile span{position:absolute;left:3px;top:2px;font-size:11px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.stile.blank{background:#0a0d14}
+.slideref{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mazewrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.maze{border:3px solid #8a6a22;display:block;shape-rendering:crispEdges}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-auto-rows:40px;gap:4px}
+.pad button{font-size:16px;color:var(--amber);padding:0}
+.ovwrap{position:relative;overflow:hidden;border:3px solid #8a6a22;background:#000}
+.ovbase,.ovsheet{position:absolute;inset:0;line-height:0}
+.ovsheet{transition:transform .15s;pointer-events:none}
+.ovpad{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ovpad button{min-width:46px;min-height:40px;font-size:16px;color:var(--amber)}
+.slate{background:#1d2420;border:10px solid #5a3b24;padding:14px 30px;color:#e8e4d8;font-size:22px;letter-spacing:.25em;font-family:"Segoe Print","Comic Sans MS",cursive;line-height:1.6}
+.wheel{position:relative;width:200px;height:200px;flex:none;border-radius:50%;background:radial-gradient(circle,#2a2010 0 40%,#6b5020 40% 62%,#c9a03c 62% 100%);border:3px solid #8a6a22}
+.wheel .ring{position:absolute;inset:0;transition:transform .25s}
+.wheel span{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;text-align:center;font-weight:bold;font-size:12px;line-height:14px}
+.wheel .outer span{color:#1a1408}.wheel .inner span{color:#ffe08a}
+.wheel .hub{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#8a6a22}
+.wheel .mark{position:absolute;left:50%;top:-6px;margin-left:-6px;border:6px solid transparent;border-top:10px solid #a3402f}
+.clockface{width:180px;height:180px}
+.hidden{display:none!important}
+
+/* ---------- desktop, wide screens: big picture left, controls right ---------- */
+body.desktop.wide{align-items:flex-start}
+body.desktop.wide #game{display:grid;grid-template-columns:auto 360px;grid-template-rows:auto 1fr;align-items:start;column-gap:16px;width:auto!important;padding:10px 16px}
+body.desktop.wide #hud{grid-column:1 / -1;font-size:14px}
+body.desktop.wide #side{height:calc(100vh - 56px);gap:10px}
+body.desktop.wide #label{font-size:16px;min-height:22px}
+body.desktop.wide #msg{flex:1;max-height:none;font-size:17px;line-height:1.5}
+body.desktop.wide .slot{width:54px;height:54px}
+body.desktop.wide .slot canvas{width:44px;height:44px}
+body.desktop.wide #btns{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+body.desktop.wide #btns button{font-size:13px;padding:8px 4px}
+body.desktop .term{font-size:16px}
+.overlay .continue{background:var(--amber);color:#07090f}
+
+/* ---------- mobile build ---------- */
+body.mobile{align-items:flex-start;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body.mobile .mob{display:inline-block}
+body.mobile #game{width:100%;max-width:920px;padding:8px 10px 14px;gap:6px}
+body.mobile #hud{font-size:11px}
+body.mobile #msg{min-height:80px;max-height:28vh}
+body.mobile .slot{width:50px;height:50px}
+body.mobile .slot canvas{width:40px;height:40px}
+body.mobile #btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+body.mobile #btns button{min-height:42px;padding:6px 4px;font-size:12px}
+body.mobile #btns .show{color:var(--amber);border-color:var(--amber)}
+body.mobile button:hover{color:inherit;border-color:var(--line)}
+body.mobile button:active{color:var(--amber);border-color:var(--amber)}
+body.mobile #panel{position:fixed;inset:0;z-index:20;padding-top:52px;background:rgba(5,7,12,.97)}
+body.mobile #panelClose{position:fixed;top:10px;right:10px;min-height:40px;padding:6px 12px}
+body.mobile .dial button{min-height:38px;width:46px}
+body.mobile .keys{grid-template-columns:repeat(3,62px)}
+body.mobile .keys button{height:52px}
+body.mobile.land #game{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;max-width:none;column-gap:12px}
+body.mobile.land #hud{grid-column:1 / -1}
+body.mobile.land #side{height:calc(100vh - 40px)}
+body.mobile.land #msg{flex:1;max-height:none;min-height:40px;font-size:14px}
+body.mobile.land .slot{width:40px;height:40px}
+body.mobile.land .slot canvas{width:32px;height:32px}
+body.mobile.land #btns button{min-height:34px;padding:4px;font-size:11px}
+
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="hud"><span id="hudTitle"></span><span id="hudDiff"></span><span>Score <b id="score">0</b>/100</span><span id="clockwrap"><span id="clockLabel"></span> <b id="clock">0:00</b></span></div>
+  <div id="stage"><canvas id="scene" width="160" height="120"></canvas>
+    <div id="panel" class="hidden"><button id="panelClose">&#x2715; Back</button><div id="panelBody"></div></div>
+  </div>
+  <div id="side">
+    <div id="label"></div>
+    <div id="msg"></div>
+    <div id="bar">
+      <div id="inv"></div>
+      <div id="btns">
+        <button data-a="show" class="show">Show</button>
+        <button data-a="hint" id="hintBtn">Hint</button>
+        <button data-a="help">Help</button>
+        <button data-a="save">Save</button>
+        <button data-a="load">Load</button>
+        <button data-a="restart">Restart</button>
+        <button data-a="sound" id="soundBtn">Sound: on</button>
+      </div>
+    </div>
+  </div>
+  <div class="overlay" id="title"></div>
+  <div class="overlay hidden" id="end">
+    <h1 id="endTitle"></h1>
+    <p id="endText"></p>
+    <p id="endScore" style="color:var(--amber)"></p>
+    <div class="row"><a id="contLink" class="continue hidden" href="#"></a></div>
+    <div class="row"><button id="again">Play again</button><a href="index.html">All games</a></div>
+  </div>
+</div>
+<script>
+const MODE = "desktop";
+"use strict";
+/* =============================================================
+   PIXEL ESCAPE ENGINE
+   Shared by every game. A game file defines a global GAME object
+   (scenes, items, puzzles, hints); this file runs it.
+   MODE ("desktop" | "mobile") is set by the page template.
+   ============================================================= */
+const W = 160, H = 120;
+const cv = document.getElementById("scene"), ctx = cv.getContext("2d");
+const $msg = document.getElementById("msg"), $label = document.getElementById("label"), $inv = document.getElementById("inv");
+const $panel = document.getElementById("panel"), $pbody = document.getElementById("panelBody");
+
+let G = null, sel = null, started = false, T = 0, flash = 0, nextFlash = 6, panelType = null, pdown = null, showHotUntil = 0;
+const mouse = { x: 80, y: 60, in: false };
+
+/* ---------------- drawing helpers ---------------- */
+function r(x, y, w, h, c){ ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function span(y0, y1, fl, fr, c){ ctx.fillStyle = c; for (let y = y0; y < y1; y++){ const a = Math.round(fl(y)), b = Math.round(fr(y)); if (b > a) ctx.fillRect(a, y, b - a, 1); } }
+function hash(x, y){ let n = (x * 374761393 + y * 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+function noise(x, y, w, h, c, d, seed = 0){ ctx.fillStyle = c; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (hash(x + i + seed * 131, y + j + seed * 71) < d) ctx.fillRect(x + i, y + j, 1, 1); }
+function dither(x, y, w, h, c){ ctx.fillStyle = c; for (let j = 0; j < h; j++) for (let i = (j & 1); i < w; i += 2) ctx.fillRect(x + i, y + j, 1, 1); }
+function grad(y0, h, cols){ const bh = h / cols.length; cols.forEach((c, k) => { r(0, y0 + k * bh, W, Math.ceil(bh) + 1, c); if (k) dither(0, Math.round(y0 + k * bh), W, 2, cols[k - 1]); }); }
+function line(x0, y0, x1, y1, c, t = 1){ const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0 || 1; for (let i = 0; i <= n; i++) r(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, t, t, c); }
+function circle(cx, cy, rad, c){ span(Math.ceil(cy - rad), Math.floor(cy + rad) + 1, y => cx - Math.sqrt(Math.max(0, rad * rad - (y - cy) ** 2)), y => cx + Math.sqrt(Math.max(0, rad * rad - (y - cy) ** 2)) + 1, c); }
+const PAL = { k:"#05070c", K:"#1a1d24", g:"#4a4f57", G:"#6d737c", w:"#d8d4c8", W:"#f4f0e4", y:"#f0b44c", Y:"#ffe08a", o:"#c9a03c", O:"#8a6a22",
+  b:"#5a3b24", B:"#3d2716", n:"#7a5233", r:"#a3402f", R:"#6e2a20", s:"#8fb8c8", S:"#4d7486", f:"#e2bf98", h:"#9a9a9a", c:"#c9b28a", e:"#2e4628",
+  E:"#4f7a3a", p:"#7a4a9a", P:"#b98ad8", m:"#3dff90", M:"#1f7a4a", a:"#5ab0ff", A:"#2a5a9a", x:"#e05050", z:"#ff9ad0" };
+function spr(rows, x, y, map){ for (let j = 0; j < rows.length; j++){ const row = rows[j]; for (let i = 0; i < row.length; i++){ const ch = row[i]; if (ch === ".") continue; const col = (map && map[ch]) || PAL[ch]; if (col){ ctx.fillStyle = col; ctx.fillRect(x + i, y + j, 1, 1); } } } }
+function rain(n, x0, y0, w, h, col){
+  ctx.fillStyle = col;
+  for (let i = 0; i < n; i++){
+    const sx = hash(i, 7) * (w + 20), sp = 60 + hash(i, 3) * 40;
+    const y = (hash(i, 11) * h + T * sp) % h, x = (sx - (T * sp * 0.35)) % (w + 20);
+    const xx = x0 + ((x + w + 20) % (w + 20)) - 10, yy = y0 + y;
+    if (xx >= x0 && xx < x0 + w - 1){ ctx.fillRect(xx | 0, yy | 0, 1, 1); ctx.fillRect((xx - 1) | 0, (yy + 1) | 0, 1, 1); ctx.fillRect((xx - 1) | 0, (yy + 2) | 0, 1, 1); }
+  }
+}
+function stars(n, x0, y0, w, h, seed = 1, drift = 0){
+  for (let i = 0; i < n; i++){
+    const x = x0 + ((hash(i, seed) * w + T * drift * (0.3 + hash(i, seed + 5))) % w), y = y0 + hash(seed, i) * h;
+    const tw = Math.sin(T * (1 + hash(i, 9) * 3) + i) > 0.6;
+    r(x, y, 1, 1, tw ? "#ffffff" : hash(i, 4) < 0.5 ? "#8a93b0" : "#5a6280");
+  }
+}
+function back(label, to){ return { r: [50, 106, 60, 14], label, nav: true, click: () => go(to) }; }
+
+/* ---------------- audio (all synthesized) ---------------- */
+const AU = { c: null, muted: false };
+try { AU.muted = localStorage.getItem("pixel-escapes.muted") === "1"; } catch (e) {}
+function audioInit(){
+  if (AU.c){ if (AU.c.state === "suspended") AU.c.resume(); return; }
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  const c = AU.c = new A();
+  AU.master = c.createGain(); AU.master.gain.value = AU.muted ? 0 : 0.9; AU.master.connect(c.destination);
+  AU.sfx = c.createGain(); AU.sfx.gain.value = 0.85; AU.sfx.connect(AU.master);
+  AU.amb = c.createGain(); AU.amb.gain.value = 0.5; AU.amb.connect(AU.master);
+  AU.muffle = c.createBiquadFilter(); AU.muffle.type = "lowpass"; AU.muffle.frequency.value = 16000; AU.muffle.connect(AU.amb);
+  const len = c.sampleRate * 3;
+  AU.white = c.createBuffer(1, len, c.sampleRate); const w = AU.white.getChannelData(0); for (let i = 0; i < len; i++) w[i] = Math.random() * 2 - 1;
+  AU.brown = c.createBuffer(1, len, c.sampleRate); const b = AU.brown.getChannelData(0); let l = 0; for (let i = 0; i < len; i++){ l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; b[i] = l * 3.5; }
+  const loop = buf => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, Math.random() * 2); return s; };
+  const lfo = (f, depth, target) => { const o = c.createOscillator(); o.frequency.value = f; const g = c.createGain(); g.gain.value = depth; o.connect(g); g.connect(target); o.start(); };
+  const filt = (type, f, q) => { const x = c.createBiquadFilter(); x.type = type; x.frequency.value = f; if (q) x.Q.value = q; return x; };
+  // hiss: rain, vents, rustling leaves
+  const rhp = filt("highpass", 1500), rlp = filt("lowpass", 7000);
+  AU.hiss = c.createGain(); AU.hiss.gain.value = 0;
+  loop(AU.white).connect(rhp); rhp.connect(rlp); rlp.connect(AU.hiss); AU.hiss.connect(AU.muffle);
+  // wind: wandering band of brown noise
+  const wbp = filt("bandpass", 500, 1.2); lfo(0.09, 260, wbp.frequency); lfo(0.23, 90, wbp.frequency);
+  const wmod = c.createGain(); wmod.gain.value = 0.6; lfo(0.07, 0.4, wmod.gain);
+  AU.wind = c.createGain(); AU.wind.gain.value = 0;
+  loop(AU.brown).connect(wbp); wbp.connect(wmod); wmod.connect(AU.wind); AU.wind.connect(AU.muffle);
+  // low: slow swells (sea, river, distant rumble)
+  const slp = filt("lowpass", 420); lfo(0.11, 180, slp.frequency);
+  const smod = c.createGain(); smod.gain.value = 0.55; lfo(0.11, 0.45, smod.gain);
+  AU.low = c.createGain(); AU.low.gain.value = 0;
+  loop(AU.brown).connect(slp); slp.connect(smod); smod.connect(AU.low); AU.low.connect(AU.muffle);
+  // drone: machine hum
+  const dlp = filt("lowpass", 260); AU.drone = c.createGain(); AU.drone.gain.value = 0;
+  [55, 55.6, 110.3].forEach((f, i) => { const o = c.createOscillator(); o.type = i === 2 ? "triangle" : "sawtooth"; o.frequency.value = f; const g = c.createGain(); g.gain.value = i === 2 ? 0.1 : 0.08; o.connect(g); g.connect(dlp); o.start(); });
+  lfo(0.3, 60, dlp.frequency);
+  dlp.connect(AU.drone); AU.drone.connect(AU.muffle);
+  if (G) setEnv(G.scene);
+}
+function setEnv(s){
+  if (!AU.c) return;
+  const e = Object.assign({ hiss: 0, wind: 0, low: 0, drone: 0, muffle: 16000 }, (GAME.env && GAME.env[s]) || {}), t = AU.c.currentTime;
+  // the beds stay quiet: themed one-shot sounds (GAME.ambience) carry the atmosphere
+  ["hiss", "wind", "low", "drone"].forEach(k => AU[k].gain.setTargetAtTime(e[k] * (GAME.bedLevel || 0.3), t, 0.5));
+  AU.muffle.frequency.setTargetAtTime(e.muffle, t, 0.3);
+}
+function tone(f, dur, o = {}){
+  if (!AU.c) return;
+  const c = AU.c, t = c.currentTime + (o.at || 0), osc = c.createOscillator(), g = c.createGain();
+  osc.type = o.type || "sine"; osc.frequency.setValueAtTime(f, t);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.2, t + (o.attack || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g); g.connect(o.dest || AU.sfx); osc.start(t); osc.stop(t + dur + 0.05);
+}
+function burst(dur, o = {}){
+  if (!AU.c) return;
+  const c = AU.c, t = c.currentTime + (o.at || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = o.brown ? AU.brown : AU.white;
+  f.type = o.type || "lowpass"; f.frequency.setValueAtTime(o.f || 1000, t); if (o.q) f.Q.value = o.q;
+  if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.3, t + (o.attack || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(o.dest || AU.sfx); s.start(t, Math.random() * 2); s.stop(t + dur + 0.05);
+}
+const SFX = {
+  pickup(){ tone(660, .12, { type: "triangle", vol: .16 }); tone(990, .2, { type: "triangle", vol: .14, at: .08 }); },
+  select(){ tone(1400, .04, { type: "square", vol: .03 }); },
+  step(){ [0, .2].forEach(a => burst(.08, { f: 260, vol: .4, at: a, brown: true })); },
+  fail(){ tone(150, .14, { type: "square", vol: .05 }); tone(110, .18, { type: "square", vol: .05, at: .1 }); },
+  thump(at = 0){ burst(.2, { f: 180, vol: .55, brown: true, at }); },
+  drawer(){ burst(.3, { type: "bandpass", f: 500, to: 900, q: 2, vol: .25 }); SFX.thump(.28); },
+  unlock(){ tone(240, .06, { type: "square", vol: .1 }); burst(.04, { type: "highpass", f: 3000, vol: .3, at: .02 }); tone(70, .9, { type: "sawtooth", vol: .05, at: .3, to: 50 }); },
+  creak(at = 0){ tone(95, .5, { type: "sawtooth", vol: .06, at, to: 70 }); },
+  crack(at = 0){ burst(.09, { type: "highpass", f: 1200, vol: .5, at }); burst(.12, { f: 400, vol: .3, at, brown: true }); },
+  rustle(){ burst(.4, { type: "bandpass", f: 3000, q: .6, vol: .1, attack: .12 }); },
+  clunk(){ tone(180, .12, { type: "square", vol: .08 }); burst(.12, { f: 600, vol: .35, brown: true }); },
+  bell(at = 0, f = 392){ [1, 2.76, 5.4].forEach((m, i) => tone(f * m, 2.6 / (i + 1), { vol: .07 / (i + 1), at })); },
+  chime(){ [880, 1320, 1760].forEach((f, i) => tone(f, .9, { type: "triangle", vol: .06, at: i * .09 })); },
+  ratchet(){ for (let i = 0; i < 14; i++) burst(.025, { type: "highpass", f: 2000, vol: .25, at: i * .09 }); },
+  beep(f = 880){ tone(f, .09, { type: "square", vol: .05 }); },
+  boop(){ tone(520, .08, { type: "square", vol: .05 }); tone(780, .1, { type: "square", vol: .05, at: .08 }); },
+  denied(){ tone(220, .18, { type: "square", vol: .06 }); tone(165, .3, { type: "square", vol: .06, at: .17 }); },
+  whoosh(){ burst(.5, { type: "bandpass", f: 300, to: 2500, q: .8, vol: .35, attack: .1 }); },
+  spark(){ for (let i = 0; i < 5; i++) burst(.03, { type: "highpass", f: 4000, vol: .3, at: i * .05 + Math.random() * .03 }); },
+  match(){ burst(.06, { type: "highpass", f: 2500, vol: .35 }); burst(.6, { type: "bandpass", f: 500, to: 900, q: .8, vol: .22, at: .05, attack: .08 }); },
+  harp(f, at = 0){ tone(f, 1.4, { type: "triangle", vol: .12, at }); tone(f * 2, .8, { vol: .03, at }); },
+  thunder(delay){ if (delay < .6) burst(.25, { type: "highpass", f: 800, vol: .25, at: delay, dest: AU.muffle }); burst(3.6, { f: 240, to: 55, vol: 1.2, brown: true, at: delay + .05, attack: .15, dest: AU.muffle }); },
+  wave(at = 0){ burst(2.2, { f: 300, to: 1400, vol: .5, brown: true, attack: .7, at }); burst(1.6, { type: "highpass", f: 1800, vol: .12, attack: .5, at: at + .5 }); },
+  owl(at = 0){ tone(392, .35, { vol: .07, at, to: 370, attack: .08 }); tone(370, .55, { vol: .07, at: at + .55, to: 330, attack: .1 }); tone(392, .3, { vol: .05, at: at + 1.3, to: 360, attack: .08 }); },
+  wolf(at = 0){ tone(330, 2.4, { type: "triangle", vol: .05, at, to: 520, attack: .6 }); tone(520, 1.5, { type: "triangle", vol: .04, at: at + 2.2, to: 300, attack: .1 }); },
+  gust(){ burst(3, { type: "bandpass", f: 300, to: 900, q: .7, vol: .35, brown: true, attack: 1.2 }); },
+  groan(at = 0){ tone(48 + Math.random() * 20, 2.5, { type: "sawtooth", vol: .08, at, to: 30, attack: .6 }); tone(90, 1.5, { type: "sawtooth", vol: .03, at: at + .4, to: 70, attack: .3 }); },
+  clank(at = 0){ tone(300 + Math.random() * 200, .6, { type: "triangle", vol: .06, at }); tone(820, .3, { vol: .03, at }); burst(.08, { f: 1200, vol: .25, at }); },
+  static(){ burst(.9, { type: "bandpass", f: 1800, q: 1.5, vol: .12, attack: .05 }); for (let i = 0; i < 4; i++) tone(600 + Math.random() * 600, .1, { type: "square", vol: .02, at: .1 + i * .18 }); },
+  toll(at = 0, n = 1){ for (let i = 0; i < n; i++) SFX.bell(at + i * 2.2, 196); },
+  bark(at = 0){ for (let i = 0; i < 2; i++){ burst(.12, { type: "bandpass", f: 700, q: 2, vol: .3, at: at + i * .3, brown: true }); tone(280, .1, { type: "sawtooth", vol: .04, at: at + i * .3, to: 200 }); } },
+  cart(){ for (let i = 0; i < 12; i++) burst(.05, { f: 400, vol: .2, brown: true, at: i * .28 + Math.random() * .05 }); SFX.creak(.5); SFX.creak(2); },
+  crickets(){ const f = 4200 + Math.random() * 500; for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) tone(f, .03, { vol: .02, at: j * .4 + i * .06 }); },
+  gull(at = 0){ tone(1500, .18, { type: "sawtooth", vol: .05, at, to: 900 }); tone(1300, .24, { type: "sawtooth", vol: .04, at: at + .2, to: 780 }); },
+  hammer(){ [0, .5, 1].forEach(a => { tone(1100, .3, { type: "triangle", vol: .04, at: a }); burst(.04, { type: "highpass", f: 3000, vol: .15, at: a }); }); },
+  drip(){ tone(1400 + Math.random() * 600, .12, { vol: .05, to: 500 }); },
+  alarm(){ for (let i = 0; i < 3; i++){ tone(660, .22, { type: "square", vol: .04, at: i * .5 }); tone(440, .22, { type: "square", vol: .04, at: i * .5 + .25 }); } },
+  win(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 2.6, { type: "triangle", vol: .09, at: .3 + i * .18, attack: .05 })); SFX.bell(.3, 523); },
+  lose(){ tone(110, 3, { type: "sawtooth", vol: .07, to: 40 }); burst(2.6, { f: 500, to: 80, vol: .55, brown: true, at: .2, attack: .05 }); }
+};
+function setMuted(m){
+  AU.muted = m;
+  try { localStorage.setItem("pixel-escapes.muted", m ? "1" : "0"); } catch (e) {}
+  if (AU.c) AU.master.gain.setTargetAtTime(m ? 0 : 0.9, AU.c.currentTime, 0.05);
+  const b = document.getElementById("soundBtn"); if (b) b.textContent = "Sound: " + (m ? "off" : "on");
+}
+document.addEventListener("visibilitychange", () => { if (!AU.c) return; document.hidden ? AU.c.suspend() : AU.c.resume(); });
+
+/* ---------------- state ---------------- */
+const TOTAL = () => GAME.minutes * 60;
+const SAVE_KEY = () => GAME.id + ".save.v1";
+function fresh(){
+  const g = { scene: GAME.start, order: [], time: 0, score: 0, awarded: {}, flags: {}, ev: 0, done: false, won: false, hintsUsed: 0,
+    pz: {}, loc: Object.assign({}, GAME.locs) };
+  Object.keys(g.loc).forEach(id => { if (g.loc[id] === "inv") g.order.push(id); });
+  return g;
+}
+const F = () => G.flags;
+const has = id => G.loc[id] === "inv";
+const at = (id, s) => G.loc[id] === (s || G.scene);
+const val = v => typeof v === "function" ? v() : v;
+function award(k, p){ if (!G.awarded[k]){ G.awarded[k] = 1; G.score += p; hud(); } }
+function msg(t, cls){ $msg.innerHTML = ""; addMsg(t, cls); }
+function addMsg(t, cls){ const p = document.createElement("div"); p.textContent = t; if (cls) p.className = cls; $msg.appendChild(p); $msg.scrollTop = 0; }
+function take(id, text, pts, key){
+  G.loc[id] = "inv"; if (!G.order.includes(id)) G.order.push(id);
+  msg(text || `You take the ${GAME.items[id].name.toLowerCase()}.`);
+  SFX.pickup();
+  if (pts) award(key || id, pts);
+  renderInv();
+}
+function give(id){ G.loc[id] = "inv"; if (!G.order.includes(id)) G.order.push(id); renderInv(); }
+function consume(id){ G.loc[id] = "used"; G.order = G.order.filter(x => x !== id); if (sel === id) sel = null; renderInv(); }
+function item(id){ return GAME.items[id]; }
+
+/* ---------------- navigation ---------------- */
+function go(id){
+  const s = GAME.scenes[id];
+  if (s.dark && !GAME.hasLight()){
+    SFX.fail();
+    return msg(val(s.darkMsg) || "It's pitch black in there. You need a light.");
+  }
+  if (s.canEnter){ const why = s.canEnter(); if (why){ SFX.fail(); return msg(why); } }
+  G.scene = id; sel = null; renderInv(); SFX.step(); setEnv(id);
+  msg(val(s.enter));
+  if (s.onEnter) s.onEnter();
+}
+
+/* ---------------- end states ---------------- */
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function win(text, delay = 5000){
+  if (G.done) return;
+  G.won = true; G.done = true; G.wonAt = T; closePanel(); SFX.win();
+  msg(text);
+  setTimeout(() => endScreen(true), delay);
+}
+function lose(){
+  if (G.done) return;
+  G.done = true; closePanel(); SFX.lose();
+  msg(val(GAME.loseMsg), "storm");
+  setTimeout(() => endScreen(false), 2800);
+}
+function endScreen(won){
+  document.getElementById("endTitle").textContent = val(won ? GAME.winTitle : GAME.loseTitle);
+  document.getElementById("endText").textContent = val(won ? GAME.winText : GAME.loseText);
+  const left = Math.max(0, TOTAL() - G.time);
+  document.getElementById("endScore").textContent = `Score ${G.score}/100 · ${won ? "Time to spare " + fmt(left) + " · " : ""}Rank: ${GAME.rank(G.score, won)}`;
+  const cl = document.getElementById("contLink");
+  if (won && GAME.sequel){ cl.href = GAME.sequel.id + "-" + MODE + ".html"; cl.textContent = "Continue the story: " + GAME.sequel.title + " ▶"; cl.classList.remove("hidden"); }
+  else cl.classList.add("hidden");
+  document.getElementById("end").classList.remove("hidden");
+}
+
+/* ---------------- HUD ---------------- */
+function hintsLeft(){ return GAME.hints === Infinity ? Infinity : Math.max(0, GAME.hints - (G ? G.hintsUsed : 0)); }
+function hud(){
+  document.getElementById("score").textContent = G.score;
+  const left = TOTAL() - G.time;
+  document.getElementById("clock").textContent = G.won ? "--" : fmt(left);
+  document.getElementById("clockwrap").className = left < 180 && !G.won ? "warn" : "";
+  const hb = document.getElementById("hintBtn"), hl = hintsLeft();
+  const t = hl === Infinity ? "Hint" : `Hint (${hl})`;
+  if (hb.textContent !== t) hb.textContent = t;
+}
+
+/* ---------------- inventory UI ---------------- */
+function iconCanvas(id){
+  const c = document.createElement("canvas"); c.width = 12; c.height = 12;
+  const x = c.getContext("2d"), it = item(id), rows = val(it.icon), map = it.iconMap ? it.iconMap() : null;
+  rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") { const col = (map && map[ch]) || PAL[ch]; if (col){ x.fillStyle = col; x.fillRect(i, j, 1, 1); } } }));
+  return c;
+}
+function renderInv(){
+  $inv.innerHTML = "";
+  G.order.forEach(id => {
+    const s = document.createElement("div");
+    s.className = "slot" + (sel === id ? " sel" : "");
+    s.title = item(id).name;
+    s.appendChild(iconCanvas(id));
+    s.addEventListener("click", () => clickItem(id));
+    s.addEventListener("mouseenter", () => { $label.textContent = sel && sel !== id ? `Use ${item(sel).name} on ${item(id).name}` : item(id).name; });
+    s.addEventListener("mouseleave", () => { $label.textContent = ""; });
+    $inv.appendChild(s);
+  });
+  for (let i = G.order.length; i < 6; i++){ const s = document.createElement("div"); s.className = "slot empty"; $inv.appendChild(s); }
+}
+function clickItem(id){
+  audioInit();
+  if (!started || G.done) return;
+  if (sel && sel !== id){
+    const a = sel; sel = null;
+    if (!(GAME.combine && GAME.combine(a, id))){ SFX.fail(); msg("Those don't go together."); }
+    renderInv(); return;
+  }
+  if (sel === id){ sel = null; renderInv(); return msg("You put it away."); }
+  if (item(id).open){ SFX.select(); return openPanel(val(item(id).open)); }
+  sel = id; renderInv(); SFX.select();
+  msg(item(id).name.toUpperCase() + ": " + val(item(id).desc) + "\n\n(Selected. " + (MODE === "mobile" ? "Tap" : "Click") + " something to use it on, or " + (MODE === "mobile" ? "tap" : "click") + " it again to put it away.)");
+}
+
+/* ---------------- close-up puzzles ---------------- */
+const LET = i => String.fromCharCode(65 + ((i % 26) + 26) % 26);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+function spec(){ return panelType ? val(GAME.panels[panelType]) : null; }
+function pstate(name, init){ if (!G.pz[name]) G.pz[name] = init(); return G.pz[name]; }
+function closePanel(){ panelType = null; $panel.classList.add("hidden"); }
+function openPanel(name){
+  panelType = name; $panel.classList.remove("hidden");
+  F()["seen_" + name] = true;
+  const sp = spec(); if (sp.onOpen) sp.onOpen();
+  renderPanel();
+}
+function solvePanel(sp){
+  const st = G.pz[panelType]; if (st) st.solved = true;
+  (sp.sound || SFX.unlock)();
+  sp.onSolve();
+  if (!sp.keepOpen) setTimeout(() => { if (panelType && !G.done) closePanel(); }, 700);
+}
+function isSolved(sp){ return (sp.solved && sp.solved()) || (G.pz[panelType] && G.pz[panelType].solved); }
+const KINDS = {
+  dial: {
+    init: sp => ({ v: Array(sp.count).fill(sp.startAt || 0) }),
+    html: (sp, st) => {
+      const syms = sp.symbols;
+      return (sp.above || "") + '<div class="dials">' + st.v.map((v, i) => `<div class="dial"><button data-i="${i}" data-d="1">▲</button><div class="val"${sp.valStyle ? ` style="${sp.valStyle}"` : ""}>${syms[v]}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join("") + "</div>";
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-i]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      const i = +b.dataset.i, n = sp.symbols.length;
+      st.v[i] = (st.v[i] + +b.dataset.d + n) % n; SFX.select(); renderPanel();
+      if (st.v.map(k => sp.symbols[k]).join("|") === sp.answer.join("|")) solvePanel(sp);
+    }))
+  },
+  keypad: {
+    init: () => ({ v: "" }),
+    html: (sp, st) => (sp.above || "") + `<div class="lcd">${esc(st.v.padEnd(sp.length, "_").split("").join(""))}</div><div class="keys">` +
+      (sp.keys || "123456789C0⏎").split("").map(k => `<button data-k="${k}">${k}</button>`).join("") + "</div>",
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-k]").forEach(b => b.addEventListener("click", () => KINDS.keypad.press(sp, st, b.dataset.k))),
+    press: (sp, st, k) => {
+      if (isSolved(sp) || G.done) return;
+      if (k === "C"){ st.v = ""; SFX.select(); return renderPanel(); }
+      if (k === "⏎"){ if (st.v.length) KINDS.keypad.check(sp, st); return; }
+      if (st.v.length >= sp.length) return;
+      st.v += k; SFX.beep(700 + "0123456789".indexOf(k) * 40); renderPanel();
+      if (st.v.length === sp.length) setTimeout(() => KINDS.keypad.check(sp, st), 250);
+    },
+    check: (sp, st) => {
+      if (st.v === sp.answer) return solvePanel(sp);
+      SFX.denied(); st.v = ""; renderPanel();
+      msg(val(sp.wrong) || "The code is rejected. The display clears.");
+    }
+  },
+  seq: {
+    init: () => ({ v: [] }),
+    html: (sp, st) => {
+      const byId = id => sp.buttons.find(b => b.id === id);
+      return (sp.above || "") +
+        `<div class="seqshow">${[...Array(sp.length)].map((_, i) => { const b = st.v[i] && byId(st.v[i]); return `<span${b && b.color ? ` style="background:${b.color}"` : ""}>${b ? (b.color ? "" : esc(b.short || b.label)) : ""}</span>`; }).join("")}</div>` +
+        `<div class="seqbtns">${sp.buttons.map(b => `<button data-q="${b.id}"${b.color ? ` style="border-color:${b.color};color:${b.color}"` : ""}>${esc(b.label)}</button>`).join("")}</div>` +
+        (sp.noClear ? "" : `<div class="row"><button data-q="__clear">Start over</button></div>`);
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-q]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done || st.busy) return;
+      const id = b.dataset.q;
+      if (id === "__clear"){ st.v = []; SFX.select(); return renderPanel(); }
+      const btn = sp.buttons.find(x => x.id === id);
+      st.v.push(id); (btn.sound || SFX.select)(); renderPanel();
+      if (st.v.length === sp.length){
+        st.busy = true;
+        setTimeout(() => {
+          st.busy = false;
+          if (st.v.join("|") === sp.answer.join("|")) return solvePanel(sp);
+          SFX.fail(); st.v = []; renderPanel();
+          msg(val(sp.wrong) || "Nothing happens. Whatever you did, it wasn't right.");
+        }, 450);
+      }
+    }))
+  },
+  lights: {
+    init: sp => ({ v: sp.start.slice() }),
+    html: (sp, st) => (sp.above || "") + `<div class="grid" style="grid-template-columns:repeat(${sp.size},auto)">` +
+      st.v.map((on, i) => `<button data-l="${i}" class="${on ? "on" : "off"}">${sp.labels ? esc(sp.labels[i]) : ""}</button>`).join("") +
+      `</div><div class="row"><button data-l="reset">Reset</button></div>`,
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-l]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      if (b.dataset.l === "reset"){ st.v = sp.start.slice(); SFX.clunk(); return renderPanel(); }
+      const i = +b.dataset.l, n = sp.size, x = i % n, y = (i / n) | 0;
+      [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < n && yy < n) st.v[yy * n + xx] ^= 1; });
+      SFX.clunk(); renderPanel();
+      if (st.v.every(Boolean)) setTimeout(() => solvePanel(sp), 300);
+    }))
+  },
+  clock: {
+    init: () => ({ h: 12, m: 0 }),
+    html: (sp, st) => {
+      const ha = ((st.h % 12) + st.m / 60) * 30, ma = st.m * 6;
+      const hand = (a, len, w, c) => `<line x1="50" y1="50" x2="${50 + Math.sin(a * Math.PI / 180) * len}" y2="${50 - Math.cos(a * Math.PI / 180) * len}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+      const nums = [...Array(12)].map((_, i) => { const a = (i + 1) * 30 * Math.PI / 180; return `<text x="${50 + Math.sin(a) * 37}" y="${50 - Math.cos(a) * 37 + 3.5}" font-size="9" text-anchor="middle" fill="#2a1d10" font-family="Georgia,serif">${["I","II","III","IIII","V","VI","VII","VIII","IX","X","XI","XII"][i]}</text>`; }).join("");
+      return (sp.above || "") + `<svg class="clockface" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#e8dcc0" stroke="#8a6a22" stroke-width="4"/>${nums}${hand(ha, 22, 3.5, "#2a1d10")}${hand(ma, 33, 2, "#2a1d10")}<circle cx="50" cy="50" r="3" fill="#8a6a22"/></svg>` +
+        `<div class="dials"><button data-c="h-1">◀ Hour</button><button data-c="h1">Hour ▶</button><button data-c="m-5">◀ Minute</button><button data-c="m5">Minute ▶</button></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-c]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      const k = b.dataset.c[0], d = +b.dataset.c.slice(1);
+      if (k === "h") st.h = ((st.h - 1 + d + 12) % 12) + 1;
+      else { st.m += d; if (st.m >= 60){ st.m = 0; st.h = (st.h % 12) + 1; } if (st.m < 0){ st.m = 55; st.h = ((st.h + 10) % 12) + 1; } }
+      SFX.ratchet && burst(.03, { type: "highpass", f: 2500, vol: .2 }); renderPanel();
+      if (st.h === sp.answer[0] && st.m === sp.answer[1]) setTimeout(() => solvePanel(sp), 350);
+    }))
+  },
+  choice: {
+    init: () => ({}),
+    html: sp => (sp.above || "") + `<div class="choices">${sp.options.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join("")}</div>`,
+    bind: sp => $pbody.querySelectorAll("button[data-o]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      if (+b.dataset.o === sp.answer) return solvePanel(sp);
+      SFX.fail(); if (sp.onWrong) sp.onWrong(+b.dataset.o);
+    }))
+  },
+  terminal: {
+    init: sp => ({ lines: [val(sp.banner) || ""] }),
+    html: (sp, st) => `<div class="term"><div class="out">${esc(st.lines.join("\n"))}</div><form><span>${esc(val(sp.prompt) || ">")}</span><input autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Command"></form></div>`,
+    bind: (sp, st) => {
+      const out = $pbody.querySelector(".out"), inp = $pbody.querySelector("input");
+      out.scrollTop = out.scrollHeight;
+      $pbody.querySelector("form").addEventListener("submit", e => {
+        e.preventDefault();
+        const cmd = inp.value.trim(); if (!cmd || G.done) return;
+        st.lines.push((val(sp.prompt) || ">") + " " + cmd);
+        if (cmd.toLowerCase() === "clear") st.lines = [];
+        else { const o = sp.handle(cmd); if (o) st.lines.push(o); }
+        if (st.lines.length > 200) st.lines = st.lines.slice(-200);
+        SFX.beep(1200);
+        if (panelType) { renderPanel(); const i2 = $pbody.querySelector("input"); if (i2) i2.focus(); }
+      });
+      if (MODE === "desktop") setTimeout(() => inp.focus(), 30);
+    }
+  },
+  wheel: {
+    init: () => ({ shift: 0 }),
+    html: (sp, st) => {
+      const step = 360 / 26;
+      const ring = (R, cls) => `<div class="ring ${cls}"${cls === "inner" ? ` style="transform:rotate(${st.shift * step}deg)"` : ""}>` +
+        [...Array(26)].map((_, i) => `<span style="transform:rotate(${i * step}deg) translateY(-${R}px)">${LET(i)}</span>`).join("") + "</div>";
+      return (sp.above || "") + `<div class="wheel">${ring(82, "outer")}${ring(51, "inner")}<div class="hub"></div><div class="mark"></div></div>
+        <div class="dials"><button data-s="-1">◀ Turn</button><div class="pnote" style="min-width:10rem">Inner <b style="color:#ffe08a">A</b> sits under outer <b style="color:#ffe08a">${LET(st.shift)}</b></div><button data-s="1">Turn ▶</button></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-s]").forEach(b => b.addEventListener("click", () => { st.shift = (st.shift + +b.dataset.s + 26) % 26; SFX.select(); renderPanel(); }))
+  },
+  pages: {
+    init: () => ({ p: 0 }),
+    html: (sp, st) => `<div class="page">${sp.pages[st.p]}</div><div class="pager"><button data-p="-1"${st.p ? "" : " disabled"}>◀ Prev</button><span class="pnote">Page ${st.p + 1} of ${sp.pages.length}</span><button data-p="1"${st.p < sp.pages.length - 1 ? "" : " disabled"}>Next ▶</button></div>`,
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-p]").forEach(b => b.addEventListener("click", () => { st.p = Math.max(0, Math.min(sp.pages.length - 1, st.p + +b.dataset.p)); SFX.rustle(); renderPanel(); }))
+  },
+  info: { init: () => ({}), html: sp => val(sp.html), bind: () => {} },
+
+  /* sliding picture puzzle: sp.size (3 or 4), sp.picture() returns an SVG string, sp.px tile size */
+  slide: {
+    init: sp => {
+      const n = sp.size, N = n * n, t = [...Array(N).keys()];
+      let b = N - 1, last = -1, seed = sp.seed || 12345;
+      for (let k = 0; k < (sp.shuffle || 90); k++){
+        const nb = slideNeighbours(b, n).filter(x => x !== last);
+        seed = (seed * 16807) % 2147483647;
+        const m = nb[seed % nb.length]; t[b] = t[m]; t[m] = N - 1; last = b; b = m;
+      }
+      return { t, moves: 0 };
+    },
+    html: (sp, st) => {
+      const n = sp.size, px = sp.px || 70, url = svgURL(val(sp.picture)), N = n * n;
+      const tiles = st.t.map((k, i) => k === N - 1 && !isSolved(sp)
+        ? `<div class="stile blank"></div>`
+        : `<button class="stile" data-s="${i}" aria-label="Tile ${k + 1}" style="background-image:${url};background-size:${n * px}px ${n * px}px;background-position:${-(k % n) * px}px ${-((k / n) | 0) * px}px">${sp.numbers ? `<span>${k + 1}</span>` : ""}</button>`).join("");
+      return (sp.above || "") + `<div class="slidewrap"><div class="slide" style="grid-template-columns:repeat(${n},${px}px);grid-auto-rows:${px}px">${tiles}</div>` +
+        (sp.preview === false ? "" : `<div class="slideref"><div class="pnote">Picture</div><div style="width:${n * 22}px;height:${n * 22}px;background-image:${url};background-size:cover;border:2px solid #8a6a22"></div><div class="pnote">Moves: ${st.moves}</div></div>`) +
+        `</div><div class="row"><button data-s="reset">Shuffle again</button></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-s]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      const n = sp.size, N = n * n;
+      if (b.dataset.s === "reset"){ Object.assign(st, KINDS.slide.init(sp)); SFX.rustle(); return renderPanel(); }
+      const i = +b.dataset.s, blank = st.t.indexOf(N - 1);
+      if (!slideNeighbours(blank, n).includes(i)){ SFX.select(); return; }
+      st.t[blank] = st.t[i]; st.t[i] = N - 1; st.moves++;
+      (sp.moveSound || SFX.clunk)(); renderPanel();
+      if (st.t.every((k, j) => k === j)) setTimeout(() => solvePanel(sp), 300);
+    }))
+  },
+
+  /* maze: sp.map is an array of strings. # wall, . floor, S start, E exit; other letters are
+     marks described in sp.marks = { X: { color, label, take() } } or doors in sp.doors = { D: () => "why blocked" | null } */
+  maze: {
+    init: sp => { let p = null; sp.map.forEach((row, y) => { const x = row.indexOf("S"); if (x >= 0) p = { x, y }; }); return { x: p.x, y: p.y, got: {}, seen: {} }; },
+    html: (sp, st) => {
+      const m = sp.map, c = sp.cell || 20, w = m[0].length * c, h = m.length * c, fog = sp.fog;
+      if (fog) for (let y = st.y - fog; y <= st.y + fog; y++) for (let x = st.x - fog; x <= st.x + fog; x++) st.seen[x + "," + y] = 1;
+      let cells = "";
+      m.forEach((row, y) => [...row].forEach((ch, x) => {
+        const key = x + "," + y, vis = !fog || st.seen[key] || isSolved(sp);
+        if (!vis){ cells += `<rect x="${x * c}" y="${y * c}" width="${c}" height="${c}" fill="#020304"/>`; return; }
+        const near = !fog || (Math.abs(x - st.x) <= fog && Math.abs(y - st.y) <= fog);
+        const wall = ch === "#";
+        cells += `<rect x="${x * c}" y="${y * c}" width="${c}" height="${c}" fill="${wall ? (sp.wall || "#3a3a44") : (sp.floor || "#141820")}" opacity="${near ? 1 : 0.45}"/>`;
+        const mark = sp.marks && sp.marks[ch], door = sp.doors && sp.doors[ch];
+        if (ch === "E") cells += `<rect x="${x * c + 3}" y="${y * c + 3}" width="${c - 6}" height="${c - 6}" fill="${sp.exitColor || "#3dff90"}"/>`;
+        else if (mark && !st.got[key]) cells += `<circle cx="${x * c + c / 2}" cy="${y * c + c / 2}" r="${c / 3.2}" fill="${mark.color || "#ffe08a"}"/>`;
+        else if (door && !(door.open && door.open())) cells += `<rect x="${x * c + 2}" y="${y * c + 2}" width="${c - 4}" height="${c - 4}" fill="${door.color || "#8a5a2a"}" stroke="#2a1d10"/>`;
+      }));
+      cells += `<circle cx="${st.x * c + c / 2}" cy="${st.y * c + c / 2}" r="${c / 2.6}" fill="${sp.player || "#f0b44c"}" stroke="#000"/>`;
+      return (sp.above || "") + `<div class="mazewrap"><svg class="maze" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${cells}</svg>` +
+        `<div class="pad"><span></span><button data-m="0,-1" aria-label="Up">▲</button><span></span><button data-m="-1,0" aria-label="Left">◀</button><span></span><button data-m="1,0" aria-label="Right">▶</button><span></span><button data-m="0,1" aria-label="Down">▼</button><span></span></div></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-m]").forEach(b => b.addEventListener("click", () => { const [dx, dy] = b.dataset.m.split(",").map(Number); KINDS.maze.move(sp, st, dx, dy); })),
+    move: (sp, st, dx, dy) => {
+      if (isSolved(sp) || G.done) return;
+      const x = st.x + dx, y = st.y + dy, row = sp.map[y], ch = row && row[x];
+      if (!ch || ch === "#"){ SFX.thump(); return; }
+      const door = sp.doors && sp.doors[ch];
+      if (door && !(door.open && door.open())){ SFX.fail(); msg(val(door.msg) || "Something blocks the way."); return; }
+      st.x = x; st.y = y; (sp.stepSound || SFX.select)();
+      // glide: keep going straight along a plain corridor, stopping at junctions, corners, doors and marks
+      const cell = (cx, cy) => (sp.map[cy] || "")[cx];
+      const special = (cx, cy) => { const c2 = cell(cx, cy); return c2 === "E" || (sp.marks && sp.marks[c2] && !st.got[cx + "," + cy]); };
+      for (let n = 0; sp.glide !== false && n < 80 && !special(st.x, st.y); n++){
+        const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([ax, ay]) => !(ax === -dx && ay === -dy) && cell(st.x + ax, st.y + ay) && cell(st.x + ax, st.y + ay) !== "#");
+        if (open.length !== 1 || open[0][0] !== dx || open[0][1] !== dy) break;
+        const nd = sp.doors && sp.doors[cell(st.x + dx, st.y + dy)];
+        if (nd && !(nd.open && nd.open())) break;
+        st.x += dx; st.y += dy;
+        if (sp.fog) for (let yy = st.y - sp.fog; yy <= st.y + sp.fog; yy++) for (let xx = st.x - sp.fog; xx <= st.x + sp.fog; xx++) st.seen[xx + "," + yy] = 1;
+      }
+      const key = st.x + "," + st.y, ch2 = cell(st.x, st.y), mark = sp.marks && sp.marks[ch2];
+      if (mark && !st.got[key]){ st.got[key] = 1; mark.take && mark.take(); }
+      renderPanel();
+      if (ch2 === "E") setTimeout(() => solvePanel(sp), 250);
+    }
+  },
+
+  /* overlay: a see-through sheet (sp.sheet, SVG) moved and turned over a picture (sp.base, SVG)
+     until it lines up. sp.w, sp.h size; sp.step pixels per move; sp.answer [x, y, turns]; sp.start [x, y, turns] */
+  overlay: {
+    init: sp => { const s = sp.start || [0, 0, 0]; return { x: s[0], y: s[1], r: s[2] || 0 }; },
+    html: (sp, st) => {
+      const step = sp.step || 20;
+      return (sp.above || "") + `<div class="ovwrap" style="width:${sp.w}px;height:${sp.h}px">` +
+        `<div class="ovbase">${val(sp.base)}</div>` +
+        `<div class="ovsheet" style="transform:translate(${st.x * step}px,${st.y * step}px) rotate(${st.r * 90}deg)">${val(sp.sheet)}</div></div>` +
+        `<div class="ovpad"><button data-o="-1,0,0" aria-label="Slide left">◀</button><button data-o="0,-1,0" aria-label="Slide up">▲</button><button data-o="0,1,0" aria-label="Slide down">▼</button><button data-o="1,0,0" aria-label="Slide right">▶</button>` +
+        (sp.rotate ? `<button data-o="0,0,-1" aria-label="Turn left">⟲</button><button data-o="0,0,1" aria-label="Turn right">⟳</button>` : "") + `</div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-o]").forEach(b => b.addEventListener("click", () => { const [dx, dy, dr] = b.dataset.o.split(",").map(Number); KINDS.overlay.move(sp, st, dx, dy, dr); })),
+    move: (sp, st, dx, dy, dr) => {
+      if (isSolved(sp) || G.done) return;
+      const lim = sp.range || 4;
+      st.x = Math.max(-lim, Math.min(lim, st.x + dx)); st.y = Math.max(-lim, Math.min(lim, st.y + dy)); st.r = (st.r + dr + 4) % 4;
+      SFX.rustle(); renderPanel();
+      const a = sp.answer;
+      if (st.x === a[0] && st.y === a[1] && st.r % 4 === (a[2] || 0)) setTimeout(() => solvePanel(sp), 400);
+    }
+  }
+};
+function slideNeighbours(i, n){ const x = i % n, y = (i / n) | 0, out = []; if (x > 0) out.push(i - 1); if (x < n - 1) out.push(i + 1); if (y > 0) out.push(i - n); if (y < n - 1) out.push(i + n); return out; }
+// single-quoted so it can sit inside a double-quoted style="" attribute
+function svgURL(svg){ return `url('data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29")}')`; }
+function renderPanel(){
+  if (!panelType) return;
+  const sp = spec(), K = KINDS[sp.kind], st = pstate(panelType, () => K.init(sp));
+  let h = sp.title ? `<div class="ptitle">${esc(val(sp.title))}</div>` : "";
+  if (isSolved(sp) && sp.solvedHtml) h += val(sp.solvedHtml);
+  else h += K.html(sp, st);
+  if (sp.note) h += `<div class="pnote">${val(sp.note)}</div>`;
+  $pbody.innerHTML = h;
+  if (!(isSolved(sp) && sp.solvedHtml)) K.bind(sp, st);
+  if (sp.after) sp.after();
+  // shrink the close-up to fit the stage, whatever the window size
+  $pbody.style.transform = "none";
+  if (sp.kind === "terminal"){
+    const term = $pbody.querySelector(".term");
+    if (term){ term.style.width = Math.min(MODE === "desktop" ? 760 : 560, $panel.clientWidth - 24) + "px"; term.style.height = Math.max(160, Math.min(MODE === "desktop" ? 520 : 330, $panel.clientHeight - 90)) + "px"; }
+  } else {
+    const s = Math.min(MODE === "desktop" ? 2.4 : 1.6, ($panel.clientHeight - 70) / $pbody.offsetHeight, ($panel.clientWidth - 24) / $pbody.offsetWidth);
+    $pbody.style.transform = `translateY(12px) scale(${s})`;
+  }
+}
+document.getElementById("panelClose").addEventListener("click", closePanel);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") return closePanel();
+  if (panelType && e.target.tagName !== "INPUT"){
+    const sp = spec();
+    if (sp && sp.kind === "keypad"){
+      const keys = sp.keys || "123456789C0⏎";
+      let k = e.key.toUpperCase();
+      if (k === "ENTER") k = "⏎"; if (k === "BACKSPACE") k = "C";
+      if (keys.includes(k)){ e.preventDefault(); KINDS.keypad.press(sp, G.pz[panelType], k); }
+    }
+    const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }[e.key];
+    if (sp && dir && sp.kind === "maze"){ e.preventDefault(); KINDS.maze.move(sp, G.pz[panelType], dir[0], dir[1]); }
+    if (sp && dir && sp.kind === "overlay" && e.key.startsWith("Arrow")){ e.preventDefault(); KINDS.overlay.move(sp, G.pz[panelType], dir[0], dir[1], 0); }
+  }
+});
+
+/* ---------------- canvas input (mouse and touch) ---------------- */
+function toScene(e){ const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * W / b.width, y: (e.clientY - b.top) * H / b.height }; }
+function hots(){ return GAME.scenes[G.scene].hot().filter(Boolean); }
+function hit(x, y){ return hots().find(h => x >= h.r[0] && x < h.r[0] + h.r[2] && y >= h.r[1] && y < h.r[1] + h.r[3]); }
+function hoverAt(p){
+  mouse.x = p.x; mouse.y = p.y; mouse.in = true;
+  const h = started && !G.done ? hit(p.x, p.y) : null;
+  cv.style.cursor = h ? "pointer" : "crosshair";
+  $label.textContent = h ? (sel ? `Use ${item(sel).name} on ${h.label}` : (h.nav ? "→ " : "") + h.label) : (sel ? `Use ${item(sel).name} on…` : " ");
+  return h;
+}
+cv.addEventListener("pointerdown", e => {
+  if (!G) return;
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  const p = toScene(e); pdown = { x: p.x, y: p.y, moved: false }; hoverAt(p);
+});
+cv.addEventListener("pointermove", e => {
+  if (!G) return;
+  if (e.pointerType === "mouse" || pdown){
+    const p = toScene(e); hoverAt(p);
+    if (pdown && Math.hypot(p.x - pdown.x, p.y - pdown.y) > 5) pdown.moved = true;
+  }
+});
+cv.addEventListener("pointerup", e => {
+  if (!pdown) return;
+  const moved = pdown.moved; pdown = null;
+  if (!moved || e.pointerType === "mouse") act(toScene(e));
+});
+cv.addEventListener("pointercancel", () => { pdown = null; });
+cv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !pdown){ mouse.in = false; $label.textContent = sel ? `Use ${item(sel).name} on…` : ""; } });
+cv.addEventListener("contextmenu", e => { e.preventDefault(); if (sel){ sel = null; renderInv(); } });
+function act(p){
+  audioInit();
+  if (!started || G.done) return;
+  mouse.x = p.x; mouse.y = p.y; mouse.in = true;
+  const h = hit(p.x, p.y);
+  if (h) $label.textContent = (sel ? `${item(sel).name} → ` : h.nav ? "→ " : "") + h.label;
+  if (sel){
+    const id = sel; sel = null; renderInv();
+    if (!h) return msg("You put it away.");
+    if (h.use && h.use(id)) return;
+    SFX.fail();
+    return msg(`Using the ${item(id).name.toLowerCase()} on that does nothing.`);
+  }
+  if (h) h.click();
+}
+
+/* ---------------- buttons ---------------- */
+function hint(){
+  const hl = hintsLeft();
+  if (hl <= 0) return msg("You're out of hints on " + GAME.difficulty + ". You're on your own now.");
+  if (GAME.hints !== Infinity) G.hintsUsed++;
+  msg("Hint: " + GAME.hint() + (GAME.hints !== Infinity ? `\n(${hintsLeft()} hint${hintsLeft() === 1 ? "" : "s"} left.)` : ""));
+  hud();
+}
+const HELP_DESKTOP = "HOW TO PLAY\n• Point at things to see what they are. Click to look at or take them.\n• Labels starting with → lead somewhere else.\n• SHOW outlines everything you can click: amber for things, blue for ways out.\n• Click an item in your bag to select it, then click something in the picture (or another item) to use it. Right-click to cancel.\n• Some items (books, notes) open up when clicked.\n• In dark places, your light follows the pointer.\n• M toggles sound. Esc closes a close-up.";
+const HELP_MOBILE = "HOW TO PLAY\n• Tap things to look at or take them.\n• Drag your finger over the picture to see what's what without acting. Labels starting with → lead somewhere else.\n• SHOW outlines everything you can touch: amber for things, blue for ways out.\n• Tap an item in your bag to select it, then tap something in the picture (or another item) to use it. Tap empty space to cancel.\n• Some items (books, notes) open up when tapped.\n• In dark places, drag your finger to move your light.\n• On iPhone, the silent switch also mutes the game.";
+const ACTIONS = {
+  hint: () => started && !G.done && hint(),
+  help: () => msg((MODE === "mobile" ? HELP_MOBILE : HELP_DESKTOP) + "\n• Difficulty: " + GAME.difficulty + ". " + (GAME.hints === Infinity ? "Unlimited hints." : GAME.hints + " hints in total.")),
+  show: () => { if (!started || G.done) return; showHotUntil = T + 2.5; SFX.select(); },
+  save: () => { if (!started) return; try { localStorage.setItem(SAVE_KEY(), JSON.stringify(G)); msg("Game saved in this browser."); } catch (e) { msg("Couldn't save: this browser is blocking storage."); } },
+  load: () => {
+    let s = null; try { s = localStorage.getItem(SAVE_KEY()); } catch (e) {}
+    if (!s) return msg("No saved game found.");
+    G = JSON.parse(s); G.wonAt = T; sel = null; started = true; audioInit(); setEnv(G.scene); hideOverlays(); renderInv(); hud();
+    if (GAME.onLoad) GAME.onLoad();
+    msg("Game restored. " + val(GAME.scenes[G.scene].enter));
+  },
+  restart: () => newGame(),
+  sound: () => { audioInit(); setMuted(!AU.muted); }
+};
+document.addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.metaKey && e.target.tagName !== "INPUT"){ audioInit(); setMuted(!AU.muted); } });
+document.querySelectorAll("#btns button").forEach(b => b.addEventListener("click", () => ACTIONS[b.dataset.a]()));
+function hideOverlays(){ closePanel(); document.getElementById("title").classList.add("hidden"); document.getElementById("end").classList.add("hidden"); }
+function newGame(){
+  G = fresh(); sel = null; started = true; audioInit(); setEnv(G.scene); hideOverlays(); renderInv(); hud();
+  msg(val(GAME.scenes[G.scene].enter) + (GAME.startMsg ? "\n\n" + val(GAME.startMsg) : ""));
+}
+
+/* ---------------- render loop ---------------- */
+function darkness(){
+  const img = ctx.getImageData(0, 0, W, H), d = img.data, tint = GAME.lightTint || [1.12, 1, 0.82];
+  const cx = mouse.in ? mouse.x : 80, cy = mouse.in ? mouse.y : 64, rad = (GAME.lightRadius || 44) + Math.sin(T * 9) * 1.2 + Math.sin(T * 23) * 0.6;
+  const amb = GAME.darkAmbient || 0.2;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    const dist = Math.hypot(x - cx, y - cy);
+    const f = dist < rad * 0.55 ? 1 : dist < rad * 0.8 ? 0.72 : dist < rad ? ((x + y) & 1 ? 0.35 : 0.5) : amb;
+    const i = (y * W + x) * 4;
+    d[i] = Math.min(255, d[i] * f * tint[0]); d[i + 1] = Math.min(255, d[i + 1] * f * tint[1]); d[i + 2] = Math.min(255, d[i + 2] * f * tint[2]);
+  }
+  ctx.putImageData(img, 0, 0);
+}
+const AMB = [];
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; T += dt;
+  if (G){
+    if (started && !G.done && !document.hidden){
+      G.time += dt;
+      const ev = GAME.events || [];
+      while (G.ev < ev.length && G.time >= ev[G.ev][0]){ addMsg(ev[G.ev][1], "storm"); G.ev++; (GAME.eventSfx || SFX.bell)(); }
+      if (G.time >= TOTAL()) lose();
+      hud();
+    }
+    const s = GAME.scenes[G.scene];
+    s.draw();
+    if (s.dark) darkness();
+    if (started && !document.hidden){
+      if (GAME.lightning){
+        nextFlash -= dt;
+        if (nextFlash <= 0){ flash = 0.18; nextFlash = 8 + Math.random() * 12; SFX.thunder(0.3 + Math.random() * 1.8); }
+      }
+      if (GAME.tick) GAME.tick(dt);
+      (GAME.ambience || []).forEach((a, i) => {
+        if (AMB[i] == null) AMB[i] = a.every[0] * Math.random() + 2;
+        AMB[i] -= dt;
+        if (AMB[i] > 0) return;
+        AMB[i] = a.every[0] + Math.random() * (a.every[1] - a.every[0]);
+        const sc = a.scenes;
+        if (sc && !(sc === "outdoor" ? s.outdoor : sc === "indoor" ? !s.outdoor : sc.includes(G.scene))) return;
+        if (a.flash && s.outdoor) flash = 0.18;
+        a.play(s);
+      });
+    }
+    if (flash > 0){ flash -= dt; if (s.outdoor){ ctx.fillStyle = "rgba(190,205,255,0.22)"; ctx.fillRect(0, 0, W, H); } }
+    if (started && T < showHotUntil){
+      const a = 0.55 + 0.45 * Math.sin(T * 9);
+      ctx.lineWidth = 1;
+      hots().forEach(h => {
+        ctx.strokeStyle = h.nav ? `rgba(143,200,230,${a})` : `rgba(255,200,90,${a})`;
+        ctx.strokeRect(h.r[0] + 0.5, h.r[1] + 0.5, h.r[2] - 1, h.r[3] - 1);
+      });
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function fit(){
+  const vw = window.innerWidth, vh = window.innerHeight;
+  if (MODE === "mobile"){
+    const land = vw > vh && vh < 600;
+    document.body.classList.toggle("land", land);
+    let w = land ? Math.min((vh - 44) * W / H, vw * 0.58) : Math.min(vw - 24, Math.max(280, (vh - 340) * W / H), 900);
+    if (w >= 480) w = Math.floor(w / W) * W;
+    w = Math.max(160, Math.floor(w));
+    cv.style.width = w + "px"; cv.style.height = Math.round(w * H / W) + "px";
+  } else {
+    const wide = vw >= 900;
+    document.body.classList.toggle("wide", wide);
+    let h;
+    if (wide){
+      h = Math.min(vh - 60, (vw - 420) * H / W);
+      h = Math.max(H * 2, Math.floor(h / 4) * 4);
+      document.getElementById("game").style.width = "";
+    } else {
+      h = Math.max(H * 2, Math.min((vw - 40) * H / W, vh - 300));
+      document.getElementById("game").style.width = Math.max(h * W / H + 24, 340) + "px";
+    }
+    cv.style.height = Math.round(h) + "px"; cv.style.width = Math.round(h * W / H) + "px";
+  }
+  if (panelType) renderPanel();
+}
+
+/* ---------------- boot ---------------- */
+function boot(){
+  document.body.classList.add(MODE);
+  if (GAME.accent) document.documentElement.style.setProperty("--amber", GAME.accent);
+  if (GAME.palette) Object.assign(PAL, GAME.palette);
+  document.title = GAME.title + (MODE === "mobile" ? " (mobile)" : "");
+  document.getElementById("hudTitle").textContent = GAME.title;
+  document.getElementById("hudDiff").textContent = GAME.difficulty;
+  document.getElementById("clockLabel").textContent = GAME.clockLabel;
+  const hintTxt = GAME.hints === Infinity ? "unlimited hints" : GAME.hints + " hints";
+  const how = MODE === "mobile"
+    ? "Tap things to look and take. Drag your finger to explore" + (GAME.darkScenes ? " (and to move your light in the dark)" : "") + ". Tap SHOW to reveal everything you can touch.<br>Tap an item in your bag, then tap something to use it on."
+    : "Point at things to see what they are. Click to look and take. SHOW outlines everything you can click.<br>Click an item in your bag, then click something to use it on.";
+  document.getElementById("title").innerHTML =
+    `<h1>${GAME.title}</h1><h2>${GAME.subtitle}</h2>` +
+    `<div class="diff">${GAME.difficulty} · ${GAME.minutes} min · ${hintTxt}</div>` +
+    GAME.intro.map(p => `<p>${p}</p>`).join("") +
+    `<p class="how">${how}<br>${GAME.goal}</p>` +
+    `<div class="row"><button id="begin">Begin</button><button id="cont" class="hidden">Continue saved game</button><a href="${GAME.home || "index.html"}">All games</a></div>`;
+  if (GAME.home) document.querySelectorAll('#end a[href="index.html"]').forEach(a => a.href = GAME.home);
+  document.getElementById("begin").addEventListener("click", newGame);
+  document.getElementById("cont").addEventListener("click", ACTIONS.load);
+  document.getElementById("again").addEventListener("click", newGame);
+  try { if (localStorage.getItem(SAVE_KEY())) document.getElementById("cont").classList.remove("hidden"); } catch (e) {}
+  $label.textContent = MODE === "mobile" ? "Drag a finger to look · tap to act" : "";
+  setMuted(AU.muted);
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", () => setTimeout(fit, 250));
+  fit();
+  G = fresh(); renderInv(); hud();
+  requestAnimationFrame(frame);
+}
+
+</script>
+<script>
+/* =============================================================
+   PRINCESS SARAH, PART 3: THE SILVER AMULET  (Hard)
+   Story by the user. Sarah's dog Biscuit is upset. Find Queen
+   Rosalind's amulet, talk to the animals, and find out why.
+   ============================================================= */
+function stoneWall(y1, c1, c2){ r(0, 0, W, y1, c1 || "#7a7484"); for (let y = 0; y < y1; y += 8) for (let x = ((y / 8) & 1) * 8; x < W; x += 16) r(x, y, 15, 7, c2 || "#857f90"); }
+function boards(y0, c, c2){ r(0, y0, W, H - y0, c || "#6a4428"); for (let y = y0 + 4; y < H; y += 6) r(0, y, W, 1, c2 || "#5a3a22"); }
+function door(x, y, w, h, open){ r(x, y, w, h, "#3a2416"); r(x + 2, y + 2, w - 4, h - 2, open ? "#120a06" : "#6a4428"); if (!open){ r(x + w - 5, y + h / 2, 2, 3, "#d8a83a"); for (let i = x + 5; i < x + w - 3; i += 5) r(i, y + 2, 1, h - 2, "#5a3a22"); } }
+function stormSky(h){ const t = Math.min(1, G.time / 1800); grad(0, h, ["#2a2a44", t > .5 ? "#3a3450" : "#4a4060", "#6a5070", "#8a6070"]); for (let i = 0; i < 5; i++){ const x = ((i * 47 + T * 3) % 200) - 30; ctx.fillStyle = "rgba(40,40,60,0.6)"; ctx.fillRect(x | 0, 4 + i * 4, 40, 6); } }
+function dog(x, y, happy){ const c = "#c8884a", d = "#8a5a2a"; r(x + 4, y + 6, 16, 8, c); r(x, y + 2, 7, 7, c); r(x - 1, y + 2, 3, 8, d); r(x + 2, y + 4, 1, 1, "#140c08"); r(x - 2, y + 6, 2, 2, "#2a1a10"); r(x + 6, y + 2, 3, 8, d); [5, 9, 15, 18].forEach(l => r(x + l, y + 14, 2, 4, c)); r(x + 20, y + (happy ? 2 + Math.round(Math.sin(T * 14)) : 8), 2, 5, c); r(x + 5, y + 8, 3, 1, "#d84a4a"); }
+function fox(x, y){ const c = "#d86a2a"; r(x + 4, y + 5, 12, 6, c); r(x, y + 2, 6, 5, c); r(x, y, 2, 2, c); r(x + 4, y, 2, 2, c); r(x - 2, y + 5, 2, 2, "#2a1a10"); r(x + 2, y + 3, 1, 1, "#140c08"); r(x + 16, y + 4, 6, 4, c); r(x + 20, y + 4, 3, 3, "#f4f0e8"); [5, 13].forEach(l => r(x + l, y + 11, 2, 4, "#3a2016")); r(x, y + 6, 5, 2, "#f4f0e8"); }
+function catSprite(x, y){ r(x + 2, y + 4, 14, 7, "#d8d0c8"); r(x, y, 7, 6, "#d8d0c8"); r(x, y - 2, 2, 2, "#d8d0c8"); r(x + 5, y - 2, 2, 2, "#d8d0c8"); r(x + 1, y + 2, 1, 1, "#40a040"); r(x + 4, y + 2, 1, 1, "#40a040"); r(x + 16, y + 1, 2, 8, "#d8d0c8"); r(x + 1, y + 5, 5, 1, "#a89890"); }
+function mouseSprite(x, y){ r(x + 2, y + 2, 6, 4, "#8a8a90"); r(x, y + 3, 3, 2, "#8a8a90"); r(x + 2, y + 1, 2, 2, "#c8a0a8"); r(x, y + 3, 1, 1, "#140c08"); line(x + 8, y + 5, x + 12, y + 3, "#c8a0a8", 1); }
+
+/* ---- custom close-up: pouring milk between two jugs ---- */
+KINDS.pour = {
+  init: () => ({ a: 0, b: 0 }),
+  html: (sp, st) => {
+    const jug = (x, cap, n, label) => { const h = cap * 18, y0 = 120 - h; let s = `<rect x="${x}" y="${y0}" width="60" height="${h}" fill="none" stroke="#c8c8d0" stroke-width="3"/>`;
+      if (n) s += `<rect x="${x + 2}" y="${120 - n * 18}" width="56" height="${n * 18 - 2}" fill="#f4f0e4"/>`;
+      return s + `<text x="${x + 30}" y="140" font-family="Georgia,serif" font-size="13" text-anchor="middle" fill="#e8dcc0">${label}</text>`; };
+    return (sp.above || "") + `<svg viewBox="0 0 260 150" width="260" style="max-width:100%">${jug(40, 3, st.a, "Small jug: 3 cups")}${jug(150, 5, st.b, "Big jug: 5 cups")}</svg>` +
+      `<div class="seqbtns"><button data-p="fa">Fill small</button><button data-p="fb">Fill big</button><button data-p="ea">Empty small</button><button data-p="eb">Empty big</button><button data-p="ab">Pour small → big</button><button data-p="ba">Pour big → small</button></div>`;
+  },
+  bind: (sp, st) => $pbody.querySelectorAll("button[data-p]").forEach(b => b.addEventListener("click", () => KINDS.pour.act(sp, st, b.dataset.p))),
+  act: (sp, st, p) => {
+    if (isSolved(sp) || G.done) return;
+    if (p === "fa") st.a = 3; if (p === "fb") st.b = 5; if (p === "ea") st.a = 0; if (p === "eb") st.b = 0;
+    if (p === "ab"){ const m = Math.min(st.a, 5 - st.b); st.a -= m; st.b += m; }
+    if (p === "ba"){ const m = Math.min(st.b, 3 - st.a); st.b -= m; st.a += m; }
+    burst(.3, { type: "bandpass", f: 1200, q: 1, vol: .08 }); renderPanel();
+    if (st.b === 4) setTimeout(() => solvePanel(sp), 400);
+  }
+};
+
+const TUNNELS = [
+  "###############",
+  "#S....#.......#",
+  "#####.#####.#.#",
+  "#...#.....#.#.#",
+  "#.#.#####.###.#",
+  "#.#...#.#...#.#",
+  "#.#.#.#.###.#.#",
+  "#.#.#...DE#.#.#",
+  "#.#.#######.#.#",
+  "#c#...........#",
+  "###############"
+];
+const NOTES = [["C", 523], ["D", 587], ["E", 659], ["F", 698], ["G", 784], ["A", 880], ["B", 988]];
+const POTS = [["VIII", 50, 78], ["X", 58, 70], ["XII", 74, 67], ["II", 90, 70], ["IIII", 98, 78], ["VI", 74, 92]];
+const book = inner => `<div style="background:#efe4c8;color:#2a1d10;padding:14px 18px;max-width:320px;min-height:150px;font-family:Georgia,serif;font-size:15px;line-height:1.55;text-align:left;border:3px solid #6a4a2a">${inner}</div>`;
+
+const GAME = {
+  id: "princess-sarah-3", title: "The Silver Amulet", subtitle: "Princess Sarah · Part 3", difficulty: "Hard",
+  minutes: 30, hints: 3, clockLabel: "Storm in", accent: "#8ad0c0", home: "princess-sarah.html",
+  sequel: { id: "princess-sarah-4", title: "The Hidden Gallery" },
+  intro: [
+    "Ever since the Midsummer Feast, Sarah's dog Biscuit has been acting strangely. He won't eat, he limps, and he keeps whining by the garden wall. Nobody can work out what's wrong.",
+    "The Queen tells Sarah an old family story: long ago, Great-grandmother Queen Rosalind owned a silver amulet that let her talk to animals. She hid it somewhere in the castle, and nobody has seen it since. Thunder rumbles in the distance. A storm is coming."
+  ],
+  goal: "Find out what's wrong with Biscuit before the storm breaks: 30 minutes. Only 3 hints on Hard, so read everything carefully.",
+  start: "yard",
+  startMsg: "Biscuit looks up at you with big sad eyes.",
+  locs: { tweezers: "library", amulet: "hidden", cheese: "kitchen", shedkey: "hidden", oilcan: "shed", cub: "hidden" },
+  events: [
+    [160, "Thunder rumbles far away over the hills. Biscuit whimpers and paws at the ground."],
+    [600, "The wind picks up. Leaves skitter across the courtyard."],
+    [1050, "A flash of lightning, then a long, low growl of thunder. Much closer now."],
+    [1450, "The first fat raindrops splash onto the cobbles."],
+    [1680, "The sky turns black. Two minutes until the storm breaks!"]
+  ],
+  eventSfx: () => SFX.thunder(0.4),
+  loseMsg: "The storm breaks. Rain thunders down and water gushes into the old drains. Biscuit howls at the garden wall, and Sarah still doesn't know why.",
+  winTitle: "Biscuit is happy again",
+  winText: () => "The mother fox licks her cub from ears to tail, then looks up at Sarah. \"Thank you, Princess,\" she says. \"Your dog has the kindest heart in the kingdom.\" Then the two foxes slip away into the woods, just as the rain begins.\n\nBack in the warm kitchen, Biscuit gobbles a whole bowl of supper, and even Duchess shares her cushion. Sarah keeps Queen Rosalind's amulet on a ribbon round her neck.\n\nAt bedtime, Biscuit yawns. \"You know,\" he says, \"behind the big painting in the library, I've always smelled a door. A door nobody uses...\"",
+  loseTitle: "The storm broke",
+  loseText: "The storm arrived before Sarah found out what was wrong. Try again: the animals know more than they can say.",
+  rank: s => s >= 100 ? "Friend of All Creatures" : s >= 80 ? "Animal Whisperer" : "Good Listener",
+
+  items: {
+    tweezers: { name: "Tweezers", desc: "Little silver tweezers from the Queen's sewing basket.",
+      icon: ["............", ".h..........", "..h.h.......", "...h.h......", "....h.h.....", ".....h.h....", "......h.h...", ".......hh...", "........hh..", ".........h..", "............", "............"] },
+    amulet: { name: "Silver amulet", desc: () => "Queen Rosalind's amulet: a silver disc engraved with a bird, a cat, a dog and a fox. While you wear it, animals can talk to you.",
+      icon: ["............", ".....kk.....", "....k..k....", "............", "....hhhh....", "...hWhhhh...", "..hhhaahhh..", "..hhaaaahh..", "..hhhaahhh..", "...hhhhhh...", "....hhhh....", "............"] },
+    cheese: { name: "Wedge of cheese", desc: "A smelly wedge of yellow cheese from the kitchen.",
+      icon: ["............", "............", "..........Y.", "........YYY.", "......YYYYY.", "....YYyYYYY.", "..YYYYYYYyY.", "..YyYYYYYYY.", "..YYYYYyYYY.", "..ooooooooo.", "............", "............"] },
+    shedkey: { name: "Shed key", desc: "The gardener's key to the garden shed. It smells of earth.",
+      icon: ["............", "............", "..bbb.......", ".b...b......", ".b...bbbbbbb", ".b...b...b.b", "..bbb....b.b", "............", "............", "............", "............", "............"] },
+    oilcan: { name: "Oil can", desc: "A little oil can with a long spout, for squeaky hinges and rusty things.",
+      icon: ["..........k.", ".........k..", "........k...", ".......k....", "...rrrr.....", "..rrrrrr....", "..rrrrrr....", "..rrrrrr....", "..rrrrrr....", "...rrrr.....", "............", "............"] },
+    cub: { name: "Fox cub", desc: "A tiny, muddy fox cub, snuggled in your arms. It's looking for its mother.",
+      icon: ["............", "..r..r......", "..rrrr......", ".krrrr......", "..rWrrrrrr..", "...rrrrrrrr.", "....rrrrrrrW", "....r..r....", "............", "............", "............", "............"] }
+  },
+
+  env: { yard: { wind: .25 }, library: { low: .04, muffle: 1500 }, conservatory: { hiss: .03 }, kitchen: { low: .05, muffle: 1500 }, garden: { wind: .3 }, shed: { wind: .15, muffle: 2000 } },
+  ambience: [
+    { every: [20, 40], scenes: "outdoor", flash: true, play: () => SFX.thunder(0.2) },
+    { every: [12, 24], scenes: "outdoor", play: () => SFX.gust() },
+    { every: [18, 32], scenes: ["library", "kitchen", "conservatory"], play: () => SFX.thunder(0.1) },
+    { every: [25, 45], scenes: ["garden"], play: () => SFX.owl() }
+  ],
+
+  combine(a, b){ return false; },
+
+  scenes: {
+    yard: {
+      name: "The Kennel Yard", outdoor: true,
+      enter: () => "The little yard behind the castle, where Biscuit has his kennel. Dark clouds roll overhead. " + (F().thorn ? "Biscuit wags his tail at you." : "Biscuit lies by his kennel with his head on his paws, his supper untouched.") + " Doors lead to the library, the glass garden room and the kitchen, and an archway opens onto the gardens.",
+      draw(){
+        stormSky(40);
+        r(0, 20, W, 60, "#8a8494"); noise(0, 20, W, 60, "#7a7484", .3, 5); for (let x = 0; x < W; x += 8) r(x, 16, 5, 4, "#8a8494");
+        door(8, 40, 22, 40); r(10, 34, 18, 6, "#5a3a22"); r(12, 35, 14, 4, "#efe4c8");
+        r(40, 34, 30, 46, "#3a5a5a"); r(42, 36, 26, 44, "#a8d8d0"); dither(42, 36, 26, 44, "rgba(255,255,255,0.2)"); r(54, 36, 2, 44, "#3a5a5a"); r(42, 54, 26, 2, "#3a5a5a"); r(46, 60, 4, 6, "#4a9a4a"); r(60, 58, 4, 8, "#4a9a4a");
+        door(80, 44, 18, 36); for (let i = 0; i < 3; i++){ const ph = (T * 3 + i * 4) % 12; circle(89 + Math.sin(T + i), 14 - ph, 2 + ph / 6, "rgba(220,220,220,0.4)"); }
+        r(120, 30, 34, 50, "#5a5464"); r(124, 34, 26, 46, "#2a2a3a"); ctx.fillStyle = "#2a2a3a"; ctx.beginPath(); ctx.arc(137, 34, 13, Math.PI, 0); ctx.fill(); r(126, 60, 22, 20, "#2a4a2a");
+        r(0, 80, W, 40, "#9a8a70"); for (let y = 84; y < H; y += 8) for (let x = ((y / 8) & 1) * 8; x < W; x += 16) r(x, y, 15, 1, "#8a7a60");
+        r(14, 84, 34, 22, "#8a4a2a"); span(76, 86, y => 31 - (y - 76) * 1.9, y => 31 + (y - 76) * 1.9, "#6a2a1a"); r(24, 92, 14, 14, "#2a1a10"); r(22, 82, 18, 4, "#efe4c8");
+        dog(52, 90, F().thorn); r(78, 102, 10, 4, "#a8a8b0"); if (!F().thorn) r(79, 100, 8, 2, "#8a5a2a");
+      },
+      hot: () => [
+        { r: [48, 86, 28, 22], label: "Biscuit", click: () => {
+            if (!F().amulet){ tone(700, .6, { type: "triangle", vol: .04, to: 500 }); return msg("Biscuit whines softly and licks his front paw. When you reach for it, he pulls it away. Then he gets up, limps to the garden archway, looks back at you, and whines again."); }
+            if (!F().thorn) return msg("\"Ow, ow, my paw! There's a thorn in it, from digging at the old drain grate in the garden. And there's a baby fox stuck down in the drain tunnels, crying for its mother! When the storm comes, the drains fill with water. Please, Sarah, help it!\"");
+            if (!F().won) return msg("\"My paw feels much better! Now please, help the little fox in the drain! The grate is in the garden, by the wall.\"");
+          },
+          use: id => {
+            if (id === "amulet" && !F().amulet){ F().amulet = true; award("talk", 5); SFX.chime(); msg("You hang the amulet round your neck. It tingles. Biscuit lifts his head and stares at you.\n\n\"Sarah? Can you... can you understand me? Oh, thank goodness! My paw hurts, there's a thorn in it from digging at the old drain grate in the garden. But that's not the worst thing. There's a baby fox stuck down in the drain tunnels, crying for its mother! When the storm comes, the drains fill with water. Please help it!\""); return true; }
+            if (id === "tweezers"){ if (!F().amulet){ msg("Biscuit pulls his paw away and whines. He doesn't understand what you're trying to do."); return true; }
+              if (F().thorn) return false; consume("tweezers"); F().thorn = true; award("thorn", 10); SFX.pickup(); F().grateFound = true; msg("\"Hold still, Biscuit. This will only sting for a second.\" \"Okay... I'm brave...\" You pull out a long, sharp thorn. \"Oh! That's MUCH better! Thank you!\" Biscuit licks your face from chin to eyebrow.\n\nThen he dashes off through the arch. You hear frantic digging in the garden. When he comes back, his nose is covered in leaves. \"There! I dug the ivy off the drain grate by the garden wall. Now I can show you where the little fox is!\""); return true; }
+            return false;
+          } },
+        { r: [76, 98, 14, 10], label: "Food bowl", click: () => msg(F().thorn ? "Biscuit will eat when the little fox is safe, he says." : "Biscuit's favourite supper: chicken and gravy. He hasn't touched it.") },
+        { r: [12, 78, 38, 28], label: "Kennel", click: () => msg("Biscuit's kennel, with his name painted over the door. Inside: an old slipper and a muddy blanket.") },
+        { r: [6, 32, 26, 48], label: "Into the library", nav: true, click: () => go("library") },
+        { r: [38, 32, 34, 48], label: "Into the glass garden room", nav: true, click: () => go("conservatory") },
+        { r: [78, 42, 22, 38], label: "Into the kitchen", nav: true, click: () => go("kitchen") },
+        { r: [118, 28, 38, 52], label: "Through the arch to the gardens", nav: true, click: () => go("garden") }
+      ]
+    },
+
+    library: {
+      name: "The Royal Library",
+      enter: () => "The royal library: tall shelves, a crackling fire, and a big portrait of Queen Rosalind above the mantel. Her old journal lies open on a reading stand." + (at("tweezers") ? " A sewing basket sits on the window seat." : ""),
+      draw(){
+        r(0, 0, W, 92, "#4a2e2a"); boards(92, "#5a3a22", "#4a2e1a");
+        for (const sx of [2, 124]){ r(sx, 8, 34, 84, "#3a2416"); for (let j = 0; j < 5; j++){ r(sx + 2, 22 + j * 15, 30, 2, "#2a180c"); for (let i = 0; i < 10; i++) r(sx + 3 + i * 3, 11 + j * 15, 2, 11 - hash(i, j) * 3, ["#7a2a2a", "#2a4a6a", "#4a6a2a", "#8a6a2a", "#5a3a6a"][(i + j * 2) % 5]); } }
+        r(56, 50, 48, 42, "#6a5a5a"); r(62, 62, 36, 30, "#1a1210"); for (let k = 0; k < 4; k++) r(66 + k * 7, 84 + Math.sin(T * 10 + k) * 2, 5, 8, k % 2 ? "#ff8030" : "#ffb040"); r(52, 46, 56, 4, "#5a3a22");
+        r(62, 8, 36, 36, "#d8a83a"); r(64, 10, 32, 32, "#3a4a6a"); circle(80, 22, 6, "#e2c2a2"); r(74, 14, 12, 3, "#e0e0e0"); r(76, 12, 8, 2, "#d8a83a"); r(72, 30, 16, 12, "#6a2a5a"); r(79, 32, 2, 2, "#c8c8d0");
+        r(40, 66, 3, 26, "#5a3a22"); r(34, 60, 16, 6, "#6a4428"); r(35, 58, 14, 3, "#efe4c8");
+        r(108, 30, 14, 26, "#2a3a5a"); dither(108, 30, 14, 26, "rgba(200,200,255,0.15)"); r(106, 56, 18, 8, "#7a3a4a");
+        if (at("tweezers")){ r(110, 52, 10, 5, "#c8a060"); r(111, 51, 8, 1, "#e070a0"); }
+      },
+      hot: () => [
+        at("tweezers") && { r: [106, 48, 18, 16], label: "Sewing basket", click: () => take("tweezers", "The Queen's sewing basket: thread, pins, a thimble... and a little pair of silver tweezers. Handy for splinters.", 5) },
+        { r: [32, 56, 20, 36], label: "Rosalind's journal", click: () => openPanel("journal") },
+        { r: [60, 6, 40, 40], label: "Portrait of Queen Rosalind", click: () => msg("Great-grandmother Rosalind smiles down from the painting, a little bird perched on her finger. Round her neck hangs a silver amulet. Biscuit always sniffs at the wall behind this painting.") },
+        { r: [54, 48, 52, 44], label: "Fireplace", click: () => msg("A warm, crackling fire. Rain is starting to patter against the window.") },
+        { r: [0, 6, 38, 86], label: "Bookshelves", click: () => msg("\"Birds of the Kingdom.\" \"Music for Beginners: the seven notes, A to G.\" \"Why Cats Are Always Right\" (author: unknown, but there are paw prints on the cover).") },
+        { r: [122, 6, 38, 86], label: "Bookshelves", click: () => msg("Histories of the royal family, a hundred years deep. One fat book is called \"The Paintings of the Castle\". Its last chapter has been torn out.") },
+        back("Back to the kennel yard", "yard")
+      ]
+    },
+
+    conservatory: {
+      name: "The Glass Garden Room",
+      enter: () => "A room made of glass, full of orange trees and ferns. Rain streaks down the panes. In the middle stands a tall, golden birdcage, long empty. Its little door has a row of tiny piano keys instead of a keyhole." + (F().cageOpen ? " The cage's secret drawer stands open." : ""),
+      draw(){
+        r(0, 0, W, 92, "#2a3a44"); for (let x = 0; x < W; x += 20) r(x, 0, 2, 92, "#3a5a5a"); for (let y = 0; y < 92; y += 22) r(0, y, W, 2, "#3a5a5a");
+        for (let i = 0; i < 24; i++){ const x = (i * 37) % W, y = ((T * 40 + i * 23) % 92); r(x, y, 1, 3, "#6a8aa0"); }
+        r(0, 92, W, 28, "#6a5a4a"); for (let y = 96; y < H; y += 8) for (let x = ((y / 8) & 1) * 8; x < W; x += 16) r(x, y, 15, 1, "#5a4a3a");
+        for (const [x, s] of [[18, 1], [140, 1.1]]){ r(x - 8, 82, 16, 12, "#a85a3a"); r(x - 1, 50, 3, 32, "#5a3a22"); circle(x, 46, 14 * s, "#2e7a3a"); [[x - 6, 42], [x + 5, 48], [x, 38]].forEach(([a, b]) => circle(a, b, 2, "#f0a030")); }
+        r(78, 60, 4, 34, "#d8a83a"); r(70, 92, 20, 3, "#d8a83a");
+        ctx.strokeStyle = "#e8c050"; ctx.lineWidth = 1; for (let i = 0; i < 7; i++){ ctx.beginPath(); ctx.moveTo(66 + i * 4.6 + .5, 30); ctx.lineTo(66 + i * 4.6 + .5, 58); ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(80, 30, 14, Math.PI, 0); ctx.stroke(); r(64, 58, 32, 3, "#d8a83a"); r(79, 14, 2, 3, "#d8a83a");
+        for (let i = 0; i < 7; i++) r(68 + i * 3.6, 52, 3, 4, i % 2 ? "#2a2a2a" : "#f4f4f4");
+        if (F().cageOpen) r(66, 61, 28, 4, "#2a1a10");
+        line(70, 40, 90, 40, "#c8a040", 1);
+      },
+      hot: () => [
+        F().cageOpen ? { r: [60, 14, 40, 52], label: "Golden birdcage", click: () => msg("The secret drawer in the cage floor is open and empty. You have the amulet.") }
+          : { r: [60, 14, 40, 52], label: "Golden birdcage", click: () => openPanel("cage") },
+        { r: [4, 30, 30, 64], label: "Orange tree", click: () => msg("A little orange tree in a pot. The oranges smell sweet.") },
+        { r: [126, 28, 32, 66], label: "Orange tree", click: () => msg("A brass plate on the pot says: \"Planted by Queen Rosalind, for her canary Melody, who loved to sing among the leaves.\"") },
+        back("Back to the kennel yard", "yard")
+      ]
+    },
+
+    kitchen: {
+      name: "The Night Kitchen",
+      enter: () => "The castle kitchen, quiet for the night. Duchess, the Queen's fluffy white cat, sits on the hearth like she owns it. A milk churn stands by the door, with a small jug and a big jug beside it." + (at("cheese") ? " A wedge of cheese sits on the table." : ""),
+      draw(){
+        stoneWall(92, "#8a7a6a", "#968676"); r(0, 92, W, 28, "#5a4a3a"); for (let x = 0; x < W; x += 12) r(x, 92, 1, 28, "#4a3a2a");
+        r(4, 34, 48, 58, "#4a3a32"); r(10, 52, 36, 40, "#1a1210"); for (let k = 0; k < 4; k++) r(16 + k * 7, 82 + Math.sin(T * 8 + k) * 2, 5, 8, k % 2 ? "#c85020" : "#e88030"); r(0, 30, 56, 4, "#5a3a22");
+        catSprite(30, 88);
+        r(60, 14, 26, 20, "#2a2a2a"); r(62, 16, 22, 16, "#3a3a3a"); [[64, 20, "TEATIME"], [64, 26, "4 O'CLOCK"]].forEach(([x, y]) => r(x, y, 18, 1, "#e8e8e0"));
+        r(62, 66, 50, 4, "#8a5a3a"); r(64, 70, 4, 22, "#6a4428"); r(106, 70, 4, 22, "#6a4428");
+        if (at("cheese")){ span(58, 66, y => 80 - (y - 58) * 1.2, y => 92, "#f0d040"); r(80, 64, 12, 2, "#c8a030"); }
+        r(124, 64, 14, 28, "#a8a8b0"); r(122, 60, 18, 6, "#8a8a90"); r(126, 70, 10, 2, "#8a8a90");
+        r(142, 82, 6, 10, "#c8c8d0"); r(149, 76, 8, 16, "#c8c8d0"); r(140, 72, 20, 2, "#6a4428");
+        r(120, 18, 30, 26, "#2a2a44"); r(134, 18, 2, 26, "#5a3a22"); r(120, 30, 30, 2, "#5a3a22");
+      },
+      hot: () => [
+        at("cheese") && { r: [76, 56, 18, 12], label: "Wedge of cheese", click: () => take("cheese", "A smelly wedge of yellow cheese. You wrap it in a napkin and pocket it.") },
+        { r: [26, 82, 24, 16], label: "Duchess the cat", click: () => {
+            if (!F().amulet) return msg("Duchess opens one green eye, says \"Mrrp,\" and closes it again.");
+            if (!F().pourDone){ F().catAsked = true; return msg("\"Ah. The princess can talk at last.\" Duchess licks a paw. \"I know where the gardener hides his shed key. But first, my evening milk. EXACTLY four cups in the big jug. Not three. Not five. The big jug holds five cups, the small one three, and neither has any marks. The jugs are by the churn. Off you go.\""); }
+            return msg("\"The gardener hides his shed key under the flowerpot that the sundial's shadow touches at teatime. Now let me sleep.\"");
+          } },
+        { r: [120, 58, 40, 36], label: F().catAsked ? "Milk churn and jugs" : "Milk churn", click: () => {
+            if (F().pourDone) return msg("The jugs are clean and stacked. Duchess is purring over her bowl.");
+            if (!F().catAsked) return msg("A churn full of creamy milk, with a small jug and a big jug for pouring. Duchess watches you very closely whenever you go near it.");
+            openPanel("pour");
+          } },
+        { r: [58, 12, 30, 24], label: "Slate", click: () => msg("Chalked on the slate in the old cook's round writing: \"ROYAL TEATIME: 4 O'CLOCK SHARP! (The Queen insists.)\"") },
+        { r: [2, 32, 54, 50], label: "Fireplace", click: () => msg("The kitchen fire has burned low.") },
+        back("Back to the kennel yard", "yard")
+      ]
+    },
+
+    garden: {
+      name: "The Royal Gardens", outdoor: true,
+      enter: () => "The royal gardens, dark and windy. A stone sundial stands in the middle with flowerpots round it. A garden shed sits in the corner." + (F().grateFound ? " By the wall, where Biscuit dug away the ivy, is a rusty drain grate." : " Thick ivy smothers the bottom of the wall.") + " Outside the garden gate, a fox paces back and forth." + (F().won ? "" : ""),
+      draw(){
+        stormSky(36);
+        for (let k = 0; k < 9; k++){ circle(k * 20, 34, 12, "#1e3a22"); }
+        r(0, 36, W, 6, "#5a5464"); r(0, 40, W, 80, "#2e5a28"); noise(0, 40, W, 66, "#3a6a30", .25, 13);
+        r(0, 28, 12, 40, "#5a5464"); r(26, 28, 6, 40, "#5a5464"); for (let x = 12; x < 26; x += 3) r(x, 32, 1, 36, "#2a2a2a"); r(12, 32, 14, 2, "#2a2a2a");
+        if (!F().won){ fox(2 + Math.sin(T * .8) * 3, 54); }
+        r(126, 30, 32, 40, "#6a4a2a"); span(22, 30, y => 142 - (y - 22) * 2.2, y => 142 + (y - 22) * 2.2, "#4a2e1a"); door(134, 44, 14, 26, F().shedOpen);
+        ctx.fillStyle = "#8a8494"; ctx.beginPath(); ctx.ellipse(74, 80, 30, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#a8a2b0"; ctx.beginPath(); ctx.ellipse(74, 78, 26, 10, 0, 0, Math.PI * 2); ctx.fill();
+        r(73, 70, 2, 8, "#4a4454"); line(74, 78, 74, 70, "#4a4454", 2);
+        POTS.forEach(([n, x, y]) => { r(x - 3, y - 2, 7, 6, "#b85a3a"); r(x - 4, y - 3, 9, 2, "#c86a4a"); r(x - 1, y - 6, 3, 3, "#4a9a3a"); });
+        r(96, 98, 22, 8, "#3a3a3a"); for (let x = 98; x < 117; x += 3) r(x, 98, 1, 8, F().oiled ? "#6a6a6a" : "#8a4a2a");
+        if (!F().grateFound){ r(86, 88, 44, 18, "#1e4a22"); noise(86, 88, 44, 18, "#2e6a2e", .45, 31); noise(86, 88, 44, 18, "#14301a", .25, 32); } else noise(84, 92, 8, 14, "#1e4a22", .5, 33);
+      },
+      hot: () => [
+        ...POTS.map(([n, x, y]) => ({ r: [x - 5, y - 7, 11, 11], label: "Flowerpot by " + n, click: () => {
+          if (n !== "IIII") return msg("You tip up the pot by " + n + ". Just soil, and a surprised worm.");
+          if (G.awarded.shedkey) return msg("Just soil now. You already have the key.");
+          if (!F().pourDone) return msg("You tip up the pot by IIII. Just soil. There are six pots here: without knowing which one, you'd be digging all night.");
+          give("shedkey"); award("shedkey", 10); SFX.pickup(); msg("You tip up the pot by IIII, four o'clock, teatime... and there's the shed key, tucked in the soil!");
+        } })),
+        { r: [44, 66, 60, 26], label: "Sundial", click: () => openPanel("sundial") },
+        !F().grateFound && { r: [86, 88, 44, 18], label: "Thick ivy", click: () => msg("Thick, tangled ivy at the bottom of the wall. Underneath you can hear... water dripping? It's far too dense to see anything.") },
+        F().grateFound && { r: [94, 94, 26, 12], label: "Drain grate", click: () => {
+            if (!F().oiled) return msg("A heavy iron grate over the old drain tunnels, rusted solid. Biscuit's claw marks scratch the stone all round it. From deep below comes a tiny, frightened yip!");
+            if (!F().mouseReady) return msg("The grate swings open, but the tunnels are far too small for you. From somewhere deep inside, the little fox yips. Someone much smaller will have to go in.");
+            if (F().mazeDone) return msg("The old drain. Empty now, thank goodness.");
+            openPanel("tunnels");
+          },
+          use: id => { if (id !== "oilcan" || F().oiled) return false; F().oiled = true; award("oiled", 10); SFX.creak(); msg("Squirt, squirt, squirt. You oil every rusty hinge, then heave. With a long squeal, the grate swings open. The tunnel below is dark and tiny, much too small for a princess."); return true; } },
+        F().shedOpen ? { r: [130, 42, 22, 28], label: "Into the garden shed", nav: true, click: () => go("shed") }
+          : { r: [130, 42, 22, 28], label: "Garden shed", click: () => { SFX.denied(); msg("The shed door is locked. The gardener must keep the key hidden somewhere nearby."); },
+            use: id => { if (id !== "shedkey") return false; consume("shedkey"); F().shedOpen = true; SFX.unlock(); msg("The shed key turns with a clunk."); return true; } },
+        !F().won && { r: [0, 28, 32, 40], label: "Fox at the gate", click: () => {
+            if (has("cub")) return GAME.reunite();
+            if (!F().amulet) return msg("A fox paces outside the garden gate, back and forth, back and forth. She looks very worried.");
+            msg("\"Please, have you seen my baby?\" the fox cries. \"He wandered into the castle drains yesterday and I can't reach him!\"");
+          },
+          use: id => { if (id !== "cub") return false; GAME.reunite(); return true; } },
+        back("Back to the kennel yard", "yard")
+      ]
+    },
+
+    shed: {
+      name: "The Garden Shed",
+      enter: () => "The gardener's shed, smelling of earth and old sacks. Tools hang on the walls. A little grey mouse peeks out of a hole in the corner." + (at("oilcan") ? " An oil can stands on the shelf." : ""),
+      draw(){
+        r(0, 0, W, 92, "#5a3a22"); for (let x = 0; x < W; x += 12) r(x, 0, 1, 92, "#4a2e1a"); r(0, 92, W, 28, "#3a2a1a");
+        line(20, 10, 24, 70, "#8a6a3a", 2); r(16, 8, 12, 4, "#8a8a8a"); line(40, 10, 40, 72, "#8a6a3a", 2); for (let i = 0; i < 4; i++) r(36 + i * 3, 70, 1, 6, "#8a8a8a");
+        r(60, 40, 60, 3, "#6a4428"); r(64, 30, 10, 10, "#4a9a4a"); r(78, 32, 12, 8, "#a85a3a");
+        if (at("oilcan")){ r(100, 32, 8, 8, "#c83a2a"); line(106, 32, 112, 24, "#3a3a3a", 1); }
+        r(126, 70, 26, 22, "#a8885a"); r(130, 66, 18, 6, "#a8885a");
+        r(10, 86, 8, 6, "#1a1210"); mouseSprite(16 + (F().mouseReady ? 0 : Math.round(Math.sin(T * 3))), 86);
+        r(60, 72, 30, 20, "#6a6a70"); r(62, 68, 26, 4, "#7a7a80");
+      },
+      hot: () => [
+        at("oilcan") && { r: [96, 22, 18, 20], label: "Oil can", click: () => take("oilcan", "A little red oil can, for rusty hinges and squeaky things.") },
+        { r: [6, 80, 24, 14], label: "Mouse", click: () => {
+            if (!F().amulet) return msg("A little grey mouse squeaks in fright and darts back into its hole.");
+            if (!F().mouseReady){ F().mouseAsked = true; return msg("\"Eek! A princess who talks Mouse!\" The mouse bows. \"I'm Whisker. The baby fox? I've heard him crying in the old drain tunnels. I know those tunnels like the back of my paw, and I could lead him out. But it's a long way, and I'm SO hungry...\""); }
+            return msg("\"Open the drain grate in the garden, and I'll go down and fetch the little one!\"");
+          },
+          use: id => { if (id !== "cheese" || F().mouseReady) return false; if (!F().mouseAsked){ msg("The mouse squeaks in fright and vanishes into its hole. Maybe if you could talk to it first..."); return true; } consume("cheese"); F().mouseReady = true; award("cheese", 5); SFX.pickup(); msg("Whisker's nose goes wild. \"CHEESE!\" He nibbles a corner, stuffs the rest in his cheeks and salutes. \"Right! Open the drain grate in the garden, Princess, and I'll go and fetch that little fox!\""); return true; } },
+        { r: [14, 6, 32, 72], label: "Tools", click: () => msg("A spade, a rake, a hoe. Nothing you need right now.") },
+        { r: [124, 62, 30, 30], label: "Sacks", click: () => msg("Sacks of bulbs and seeds. One has been nibbled.") },
+        back("Back to the gardens", "garden")
+      ]
+    }
+  },
+
+  reunite(){
+    if (F().won) return;
+    consume("cub"); F().won = true; award("reunite", 10); tone(880, .3, { type: "triangle", vol: .05 }); tone(1100, .4, { type: "triangle", vol: .05, at: .3 });
+    win("You open the garden gate and set the little cub down. The mother fox rushes to him and wraps herself around him. Biscuit bounds up beside you, his tail a blur.", 6000);
+  },
+
+  panels: {
+    journal: { kind: "pages", title: "Queen Rosalind's journal", pages: [
+        book("<i>Spring.</i><br>Today I tried my silver amulet for the first time. The kitchen cat told me she thinks the cook is too slow, and a robin told me a very rude joke. I can hear the animals as clearly as people!"),
+        book("<i>Summer.</i><br>My dear little canary, Melody, sings among the orange trees all day. At night she sleeps in her golden cage in my glass garden room. I had the cage made with a secret drawer in the floor."),
+        book("<i>Autumn.</i><br>I am old now. I have locked my amulet in Melody's secret drawer, for someone kind to find one day.<br><br>The lock has seven little keys, like a harpsichord, one for each note from A to G. To open it, <b>play the word for the place where my Melody sleeps.</b><br><br><i>R.</i>")
+      ] },
+    cage: { kind: "seq", title: "The birdcage lock", length: 4,
+      above: `<div class="pnote" style="color:var(--ink)">Seven tiny keys under the cage door, each marked with a musical note.</div>`,
+      buttons: NOTES.map(([n, f]) => ({ id: n, label: n, short: n, sound: () => SFX.harp(f) })),
+      answer: ["C", "A", "G", "E"],
+      wrong: "The notes ring out prettily, but the cage stays shut.",
+      sound: () => SFX.chime(),
+      solved: () => F().cageOpen,
+      onSolve: () => { F().cageOpen = true; give("amulet"); award("cage", 15); msg("C, A, G, E: CAGE! A tiny drawer slides out of the cage floor. Inside, on faded velvet, lies a silver amulet engraved with a bird, a cat, a dog and a fox. Queen Rosalind's amulet! Maybe you should try it on Biscuit."); } },
+    pour: { kind: "pour", title: "Duchess's milk",
+      above: `<div class="pnote" style="color:var(--ink)">Get exactly 4 cups of milk into the big jug. You can fill a jug from the churn, empty it back, or pour one into the other.</div>`,
+      sound: () => SFX.chime(),
+      solved: () => F().pourDone,
+      onSolve: () => { F().pourDone = true; award("pour", 15); msg("Exactly four cups. You pour them into Duchess's bowl. She laps, considers, and purrs.\n\n\"Acceptable. Now, the shed key. The gardener hides it under the flowerpot that the sundial's shadow touches at teatime. He thinks nobody knows. Cats know everything.\""); } },
+    sundial: { kind: "info", title: "The sundial", html: () => {
+        const nums = ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"];
+        let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" style="max-width:100%"><circle cx="120" cy="120" r="110" fill="#a8a2b0" stroke="#6a6474" stroke-width="4"/>`;
+        nums.forEach((n, i) => { const a = (i * 30 - 90) * Math.PI / 180, x = 120 + Math.cos(a) * 88, y = 120 + Math.sin(a) * 88 + 5; s += `<text x="${x}" y="${y}" font-family="Georgia,serif" font-size="14" text-anchor="middle" fill="#2a2430">${n}</text>`; });
+        ["VIII", "X", "XII", "II", "IIII", "VI"].forEach(n => { const i = nums.indexOf(n), a = (i * 30 - 90) * Math.PI / 180; s += `<rect x="${120 + Math.cos(a) * 64 - 7}" y="${120 + Math.sin(a) * 64 - 7}" width="14" height="12" fill="#b85a3a"/>`; });
+        return s + `<polygon points="120,120 116,60 124,60" fill="#4a4454"/><line x1="120" y1="120" x2="120" y2="40" stroke="#2a2430" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/></svg>`;
+      }, note: "The sundial's shadow points to the hour. Flowerpots stand by six of the hour marks. (It's too cloudy for a shadow today.)" },
+    tunnels: { kind: "maze", title: "Whisker in the drain tunnels", map: TUNNELS, cell: 20, fog: 2, wall: "#3a3a2a", floor: "#14140e", player: "#a8a8b0", exitColor: "#3dff90",
+      marks: { c: { color: "#d86a2a", take: () => { F().gotCub = true; tone(1200, .2, { type: "triangle", vol: .05 }); msg("Whisker finds the little fox cub, curled up and shivering at the end of a tunnel. \"Follow me, little one!\" Now find the way out."); } } },
+      doors: { D: { open: () => F().gotCub, msg: "Whisker stops. \"I can't go out without the little fox! He's somewhere in these tunnels.\"", color: "#4a4a3a" } },
+      note: "You're Whisker the mouse (grey). Find the fox cub (orange) somewhere in the dark tunnels, then lead him to the way out (green). Use the arrow buttons or arrow keys.",
+      above: `<div class="pnote" style="color:var(--ink)">You lie on the grass and talk Whisker through the tunnels.</div>`,
+      solved: () => F().mazeDone,
+      onSolve: () => { F().mazeDone = true; F().gotCub = true; give("cub"); award("maze", 15); msg("A muddy little face pokes up out of the grate, then a tiny fox cub scrambles out, with Whisker riding on his head. You scoop the cub into your arms. Now, where is his mother?"); } }
+  },
+
+  hint(){
+    if (!F().cageOpen) return "Read Queen Rosalind's journal in the library. Her canary sleeps in a CAGE, and C, A, G and E are all notes. Play C, A, G, E on the birdcage in the glass garden room.";
+    if (!F().amulet) return "Use the silver amulet on Biscuit in the kennel yard to hear what he says.";
+    if (!F().thorn) return "Biscuit has a thorn in his paw. The tweezers are in the sewing basket on the library window seat. Use them on Biscuit, and he'll uncover the drain grate hidden under the ivy.";
+    if (!F().pourDone) return (F().catAsked ? "" : "Talk to Duchess the cat in the kitchen while wearing the amulet first. ") + "Pour her milk with the jugs by the churn: fill the big jug (5), pour it into the small jug until full (2 left in big), empty the small, pour the 2 cups into the small, fill the big again, then top up the small from it. That leaves 4 in the big jug.";
+    if (!G.awarded.shedkey) return "Teatime is 4 o'clock (it's on the kitchen slate). In the garden, tip up the flowerpot by IIII on the sundial.";
+    if (!F().shedOpen) return "Use the shed key on the garden shed.";
+    if (!F().oiled) return "Take the oil can from the shed and use it on the rusty drain grate in the garden.";
+    if (!F().mouseReady) return "Talk to Whisker the mouse in the shed (wearing the amulet), then give him the cheese from the kitchen table.";
+    if (!F().mazeDone) return "Click the open drain grate and guide Whisker: first to the fox cub at the far bottom-left of the tunnels, then to the green exit in the middle.";
+    return "Give the fox cub back to the mother fox at the garden gate.";
+  }
+};
+
+</script>
+<script>boot();</script>
+</body>
+</html>

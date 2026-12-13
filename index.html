@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07090f">
+<meta name="description" content="Twelve pixel-art escape-room adventures: four stories, each in three parts, from Easy to Expert. Free, in your browser, on phone or computer.">
+<meta property="og:title" content="Pixel Escapes">
+<meta property="og:description" content="Twelve pixel-art escape-room adventures: four stories, each in three parts, from Easy to Expert. Free, in your browser, on phone or computer.">
+<title>Pixel Escapes</title>
+<style>
+  :root{--bg:#07090f;--panel:#0f1520;--ink:#ddd5c4;--dim:#8a91a0;--amber:#f0b44c;--line:#232e3d}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Courier New",ui-monospace,Consolas,monospace}
+  main{max-width:980px;margin:0 auto;padding:28px 18px 40px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px}
+  h1{color:var(--amber);letter-spacing:.14em;text-transform:uppercase;font-size:clamp(26px,6vw,40px);margin:4px 0 0}
+  .tag{color:var(--dim);letter-spacing:.2em;text-transform:uppercase;font-size:12px;margin:0}
+  p{max-width:36rem;line-height:1.55;margin:0;font-size:15px}
+  .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px;width:100%;margin-top:6px}
+  .game{background:var(--panel);border:2px solid var(--line);text-align:left;display:flex;flex-direction:column}
+  .arts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px;background:var(--line);border-bottom:2px solid var(--line)}
+  .game canvas{width:100%;aspect-ratio:4/3;image-rendering:pixelated;display:block}
+  .part{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+  .part h3{margin:0;font-size:14px;color:var(--ink);letter-spacing:.06em;text-transform:uppercase}
+  .part h3 span{color:var(--dim);font-size:11px;margin-right:8px;letter-spacing:.12em}
+  .game .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .game h2{margin:0;color:var(--amber);font-size:16px;letter-spacing:.08em;text-transform:uppercase}
+  .game .meta{font-size:12px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+  .diff{display:inline-block;padding:1px 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#07090f;margin-right:6px}
+  .d1{background:#7ad07a}.d2{background:#f0b44c}.d3{background:#f08a50}.d4{background:#e05a5a}
+  .game .blurb{font-size:13px;line-height:1.5;flex:1}
+  .links{display:flex;gap:8px;flex-wrap:wrap}
+  .links a{flex:1;text-align:center;text-decoration:none;color:var(--ink);border:2px solid var(--line);padding:9px 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;min-height:40px}
+  .links a:hover,.links a:focus-visible{border-color:var(--amber);color:var(--amber);outline:none}
+  .links a.rec{border-color:var(--amber);color:var(--amber)}
+  .links a.text{flex-basis:100%}
+  small{color:var(--dim);font-size:12px;line-height:1.5;max-width:36rem}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Pixel Escapes</h1>
+    <p class="tag">Four stories · twelve point-and-click escape rooms</p>
+  </div>
+  <p>Find things, crack codes and solve puzzles against the clock. Each story has its own puzzles and its own difficulty, and every story continues in Parts 2 and 3, with sliding-tile puzzles, mazes, tracings and gadgets to build from what you find. Start with Easy if you're new to escape rooms.</p>
+  <div class="games">
+    <section class="game">
+      <div class="arts"><canvas width="80" height="60" data-art="ember"></canvas><canvas width="80" height="60" data-art="ember2"></canvas><canvas width="80" height="60" data-art="ember3"></canvas></div>
+      <div class="body">
+        <h2>The Ember Crown</h2>
+        <div class="meta"><span class="diff d1">Easy</span>30 min each · unlimited hints</div>
+        <div class="part"><h3><span>Part 1</span>The Ember Crown</h3>
+          <div class="blurb">A fantasy quest. Forge a blade, aim the sunset mirrors, answer a troll's riddle and break a sorcerer's spell to free the princess.</div>
+          <div class="links"><a href="ember-crown-mobile.html" data-touch>Phone</a><a href="ember-crown-desktop.html" data-mouse>Computer</a></div></div>
+        <div class="part"><h3><span>Part 2</span>The Frozen Spire</h3>
+          <div class="blurb">The sorcerer has fled to a mountain spire. Cross the thin ice, befriend a yeti and climb the spire before dawn.</div>
+          <div class="links"><a href="ember-crown-2-mobile.html" data-touch>Phone</a><a href="ember-crown-2-desktop.html" data-mouse>Computer</a></div></div>
+        <div class="part"><h3><span>Part 3</span>The Thornwood Library</h3>
+          <div class="blurb">The sorcerer is hiding in a library of old magic, deep in the Thornwood. Brave the hedge maze, piece together a mosaic and read a spell through a secret grille.</div>
+          <div class="links"><a href="ember-crown-3-mobile.html" data-touch>Phone</a><a href="ember-crown-3-desktop.html" data-mouse>Computer</a></div></div>
+      </div>
+    </section>
+    <section class="game">
+      <div class="arts"><canvas width="80" height="60" data-art="keeper"></canvas><canvas width="80" height="60" data-art="keeper2"></canvas><canvas width="80" height="60" data-art="keeper3"></canvas></div>
+      <div class="body">
+        <h2>The Keeper's Light</h2>
+        <div class="meta"><span class="diff d2">Normal</span>30 min each · unlimited hints</div>
+        <div class="part"><h3><span>Part 1</span>The Keeper's Light</h3>
+          <div class="blurb">A storm, a dark lighthouse and a ship heading for the reef. Pick locks, sound the foghorn, decode a cipher and signal in Morse.</div>
+          <div class="links"><a href="mobile.html" data-touch>Phone</a><a href="desktop.html" data-mouse>Computer</a><a class="text" href="text.html">Text adventure version</a></div></div>
+        <div class="part"><h3><span>Part 2</span>The Drowned Bell</h3>
+          <div class="blurb">A year later, dive on an old wreck to raise her bell before the next storm breaks.</div>
+          <div class="links"><a href="keepers-light-2-mobile.html" data-touch>Phone</a><a href="keepers-light-2-desktop.html" data-mouse>Computer</a></div></div>
+        <div class="part"><h3><span>Part 3</span>The Smugglers' Lens</h3>
+          <div class="blurb">The lowest tide in fifty years opens the smugglers' caves. Find the lighthouse's stolen lens before the sea comes back in.</div>
+          <div class="links"><a href="keepers-light-3-mobile.html" data-touch>Phone</a><a href="keepers-light-3-desktop.html" data-mouse>Computer</a></div></div>
+      </div>
+    </section>
+    <section class="game">
+      <div class="arts"><canvas width="80" height="60" data-art="halcyon"></canvas><canvas width="80" height="60" data-art="halcyon2"></canvas><canvas width="80" height="60" data-art="halcyon3"></canvas></div>
+      <div class="body">
+        <h2>The Halcyon Drift</h2>
+        <div class="meta"><span class="diff d3">Hard</span>30 min each · 3 hints</div>
+        <div class="part"><h3><span>Part 1</span>The Halcyon Drift</h3>
+          <div class="blurb">Wake alone on a spaceship falling into a gas giant. Hack terminals, tune the comms and restore power before the orbit decays.</div>
+          <div class="links"><a href="halcyon-drift-mobile.html" data-touch>Phone</a><a href="halcyon-drift-desktop.html" data-mouse>Computer</a></div></div>
+        <div class="part"><h3><span>Part 2</span>The Kestrel Relay</h3>
+          <div class="blurb">Board an abandoned relay station and send a mayday before its reactor shuts down for good.</div>
+          <div class="links"><a href="halcyon-drift-2-mobile.html" data-touch>Phone</a><a href="halcyon-drift-2-desktop.html" data-mouse>Computer</a></div></div>
+        <div class="part"><h3><span>Part 3</span>The Meridian Ark</h3>
+          <div class="blurb">A lost colony ark, two hundred years old. Crawl its ducts, read its star charts and launch its seed vault before the reactor vents.</div>
+          <div class="links"><a href="halcyon-drift-3-mobile.html" data-touch>Phone</a><a href="halcyon-drift-3-desktop.html" data-mouse>Computer</a></div></div>
+      </div>
+    </section>
+    <section class="game">
+      <div class="arts"><canvas width="80" height="60" data-art="wren"></canvas><canvas width="80" height="60" data-art="wren2"></canvas><canvas width="80" height="60" data-art="wren3"></canvas></div>
+      <div class="body">
+        <h2>The Wren Cipher</h2>
+        <div class="meta"><span class="diff d4">Expert</span>30 min each · 3 hints</div>
+        <div class="part"><h3><span>Part 1</span>The Wren Cipher</h3>
+          <div class="blurb">A treasure hunt through an old colonial town. Follow a clockmaker's trail of ciphers before your rival gets there first.</div>
+          <div class="links"><a href="wren-cipher-mobile.html" data-touch>Phone</a><a href="wren-cipher-desktop.html" data-mouse>Computer</a></div></div>
+        <div class="part"><h3><span>Part 2</span>The Mercy Letter</h3>
+          <div class="blurb">Wren's letter leads to the harbour town where his sister kept watch. Flags, ledgers, stars and tides.</div>
+          <div class="links"><a href="wren-cipher-2-mobile.html" data-touch>Phone</a><a href="wren-cipher-2-desktop.html" data-mouse>Computer</a></div></div>
+        <div class="part"><h3><span>Part 3</span>The Clockmaker's House</h3>
+          <div class="blurb">Wren's shuttered house goes to auction at dawn. A hedge maze, a broken key, an upside-down spyglass and the orrery that keeps his last secret.</div>
+          <div class="links"><a href="wren-cipher-3-mobile.html" data-touch>Phone</a><a href="wren-cipher-3-desktop.html" data-mouse>Computer</a></div></div>
+      </div>
+    </section>
+  </div>
+  <small>Free, nothing to install. Turn your sound on. Progress saves in your own browser. On a phone, pick Phone; on a computer, pick Computer.</small>
+</main>
+<script>
+{
+  const touch = matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 1;
+  document.querySelectorAll(touch ? "[data-touch]" : "[data-mouse]").forEach(a => a.classList.add("rec"));
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const arts = [...document.querySelectorAll("canvas[data-art]")].map(c => ({ kind: c.dataset.art, x: c.getContext("2d") }));
+  let t = 0;
+  function draw(){
+    t += 1 / 30;
+    arts.forEach(({ kind, x }) => {
+      const r = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a | 0, b | 0, w | 0, h | 0); };
+      const stars = (n, h, seed) => { for (let i = 0; i < n; i++){ const sx = (i * 37 + seed) % 80, sy = (i * 53 + seed * 3) % h; r(sx, sy, 1, 1, Math.sin(t * 2 + i) > 0.5 ? "#fff" : "#5a6280"); } };
+      if (kind === "ember"){
+        r(0, 0, 80, 60, "#2a1b3d"); r(0, 20, 80, 12, "#4a2448"); r(0, 32, 80, 8, "#7a3448"); stars(10, 18, 3);
+        r(0, 38, 80, 22, "#1e1a30"); r(50, 14, 6, 26, "#151223"); r(48, 12, 10, 3, "#151223");
+        r(52, 17, 2, 2, Math.sin(t * 2) > 0 ? "#c080ff" : "#8a4ac0");
+        r(0, 46, 80, 14, "#1a2a18"); r(14, 30, 2, 18, "#0a120c"); r(8, 22, 14, 12, "#122418"); r(66, 30, 2, 18, "#0a120c"); r(60, 24, 14, 10, "#122418");
+        r(30, 44, 4, 2, "#e0b040"); r(29, 46, 6, 8, "#a0b0e0"); r(31, 42, 2, 2, "#e8c8a8");
+        r(24, 38, 16, 16, `rgba(170,110,255,${0.3 + 0.1 * Math.sin(t * 3)})`);
+      } else if (kind === "keeper"){
+        r(0, 0, 80, 60, "#0a0f1c"); r(0, 34, 80, 26, "#0e2433");
+        for (let y = 36; y < 60; y += 4){ const o = (t * 6 + y * 7) % 14; for (let i = -14; i < 80; i += 14) r(i + o, y, 5, 1, y % 8 ? "#14374a" : "#3e6a7c"); }
+        r(10, 30, 30, 6, "#2b2f36");
+        for (let y = 10; y < 31; y++){ const hw = 2 + (y - 10) * 0.12; r(24 - hw, y, hw * 2, 1, (y > 16 && y < 19) || (y > 24 && y < 27) ? "#a3402f" : "#d8d4c8"); }
+        r(21, 6, 6, 4, "#ffe08a"); const sw = still ? 0.6 : Math.sin(t * 1.1);
+        x.fillStyle = "rgba(255,230,150,0.18)"; x.beginPath(); x.moveTo(24, 8); x.lineTo(24 + sw * 60, 3); x.lineTo(24 + sw * 60, 14); x.closePath(); x.fill();
+        x.fillStyle = "#4c5a75"; for (let i = 0; i < 20; i++) x.fillRect(((i * 37 + t * 20) % 85) - 3 | 0, (i * 53 + t * 70) % 60 | 0, 1, 2);
+      } else if (kind === "halcyon"){
+        r(0, 0, 80, 60, "#020308"); stars(18, 60, 7);
+        const bands = ["#d09a6a", "#b0704a", "#e0b880", "#8a5030", "#c08858"];
+        for (let y = 10; y < 60; y++){ const hw = Math.sqrt(Math.max(0, 900 - (y - 40) ** 2)); r(60 - hw, y, hw * 2, 1, bands[Math.floor((y - 10) / 6) % 5]); }
+        const sx = 20 + Math.sin(t * 0.5) * 2, sy = 20 + Math.cos(t * 0.6) * 1;
+        r(sx, sy, 14, 4, "#8a93a0"); r(sx + 2, sy - 2, 6, 2, "#6d737c"); r(sx - 2, sy + 1, 2, 2, Math.sin(t * 5) > 0 ? "#e05050" : "#5ab0ff"); r(sx + 14, sy + 1, 2, 2, "#5ab0ff");
+      } else if (kind === "ember2"){
+        r(0, 0, 80, 60, "#0e1a33"); r(0, 22, 80, 14, "#1a2c4a"); stars(14, 22, 9);
+        for (let y = 18; y < 46; y++){ const a = (y - 18) * 1.1; r(6 - a * 0.2, y, a + 4, 1, "#3a4a66"); r(60 - a * 0.4, y, a * 0.9 + 20, 1, "#33425c"); }
+        r(36, 8, 8, 38, "#5a6a8a"); r(34, 6, 12, 3, "#7a8aaa"); r(39, 2, 2, 4, "#7a8aaa"); r(38, 14, 4, 4, Math.sin(t * 2) > 0 ? "#a0e0ff" : "#5aa0d0");
+        r(0, 46, 80, 14, "#d8e4f0"); for (let i = 0; i < 8; i++) r(i * 11 + 3, 48 + (i % 2) * 3, 6, 1, "#a8bcd4");
+        x.fillStyle = "#e8f0ff"; for (let i = 0; i < 24; i++) x.fillRect(((i * 29 + t * 6) % 82) - 1 | 0, (i * 41 + t * 12) % 60 | 0, 1, 1);
+      } else if (kind === "keeper2"){
+        r(0, 0, 80, 14, "#1a2a3a"); r(0, 14, 80, 46, "#0c2a3a"); r(0, 34, 80, 26, "#082030");
+        for (let i = 0; i < 80; i += 6) r(i + Math.sin(t + i) * 2, 14, 4, 1, "#3e6a7c");
+        r(0, 52, 80, 8, "#2a2a22"); r(8, 40, 40, 12, "#3a2a1c"); r(12, 36, 2, 16, "#3a2a1c"); r(30, 32, 2, 20, "#3a2a1c");
+        const by = 22 + Math.sin(t * 0.8) * 2; r(56, 2, 1, by - 2, "#6a6a64");
+        r(52, by, 10, 8, "#8a8a84"); r(54, by + 2, 6, 3, "#ffe08a"); r(50, by + 8, 14, 2, "#6a6a64");
+        x.fillStyle = "#6aa0c0"; for (let i = 0; i < 6; i++){ const yy = (by - (t * 8 + i * 9) % 22); if (yy > 14) x.fillRect(57 + Math.sin(t * 3 + i) | 0, yy | 0, 1, 1); }
+        r(22, 46, 6, 5, "#c9a03c"); r(23, 44, 4, 2, "#c9a03c");
+      } else if (kind === "halcyon2"){
+        r(0, 0, 80, 60, "#020308"); stars(20, 60, 11);
+        x.strokeStyle = "#8a929c"; x.lineWidth = 2; x.beginPath(); x.ellipse(40, 30, 26, 9, 0, 0, Math.PI * 2); x.stroke();
+        r(39, 6, 2, 48, "#6d737c"); r(34, 4, 12, 3, "#4a5260"); r(37, 0, 6, 4, "#8a929c");
+        r(40, 26, 1, 1, "#fff"); r(14 + Math.cos(t * 0.4) * 2, 34, 1, 1, "#5ab0ff");
+        r(62, 34, 10, 4, "#c8c4b8"); r(60, 35, 2, 2, "#6d737c");
+        r(40, 44, 2, 2, Math.sin(t * 4) > 0 ? "#e05050" : "#601818"); r(40, 2, 2, 1, Math.sin(t * 3) > 0 ? "#3dff90" : "#1a3a2a");
+      } else if (kind === "wren2"){
+        r(0, 0, 80, 60, "#0a0f22"); stars(12, 24, 13); r(68, 4, 4, 4, "#e8e8d8");
+        r(0, 24, 18, 18, "#9a8a70"); r(20, 26, 16, 16, "#4a5a6a"); r(38, 28, 16, 14, "#8a3a2a"); r(24, 31, 3, 4, "#e0a050"); r(42, 32, 3, 4, "#e0a050");
+        r(57, 6, 1, 36, "#6a5a4a");
+        const fl = [["#c8202a", "#f4f0e4", "#1e4fa8"], ["#f4f0e4", "#1e4fa8"], ["#f2c418", "#111"], ["#f2c418", "#111"], ["#f2c418", "#c8202a"]];
+        fl.forEach((cs, i) => cs.forEach((c, k) => r(58 + k * 5 / cs.length * 1.2, 8 + i * 5 + (Math.sin(t * 3 + i) > 0.6 ? 1 : 0), 6 / cs.length + 1, 4, c)));
+        r(0, 42, 80, 4, "#5a5048"); r(0, 46, 80, 14, "#0c1830");
+        for (let y = 48; y < 60; y += 3){ const o = (t * 5 + y * 7) % 12; for (let i = -12; i < 80; i += 12) r(i + o, y, 4, 1, "#24406a"); }
+      } else if (kind === "ember3"){
+        r(0, 0, 80, 60, "#140c24"); stars(10, 16, 21); r(0, 14, 80, 46, "#0e1a10");
+        for (let i = 0; i < 9; i++){ r(i * 9 + 1, 10 + (i % 3) * 2, 8, 30, i % 2 ? "#16301a" : "#1e3a1c"); r(i * 9 + 4, 8 + (i % 3) * 2, 3, 3, "#2c5228"); }
+        r(26, 22, 28, 30, "#4a3a5a"); r(24, 20, 32, 3, "#5a4a6a"); r(36, 34, 8, 18, "#120a18");
+        r(30, 26, 4, 5, Math.sin(t * 2) > 0 ? "#c080ff" : "#8a4ac0"); r(46, 26, 4, 5, Math.sin(t * 2 + 1) > 0 ? "#c080ff" : "#8a4ac0");
+        r(0, 52, 80, 8, "#16241a"); x.fillStyle = "#7af0a0"; for (let i = 0; i < 6; i++) x.fillRect((i * 13 + Math.sin(t + i) * 3 + 4) | 0, (44 + Math.sin(t * 1.5 + i * 2) * 4) | 0, 1, 1);
+      } else if (kind === "keeper3"){
+        r(0, 0, 80, 60, "#141418"); for (let i = 0; i < 30; i++) r((i * 37) % 80, (i * 53) % 44, 2, 2, "#1e1e24");
+        r(22, 14, 36, 36, "#060608"); r(26, 10, 28, 6, "#060608");
+        const fl = 0.75 + 0.25 * Math.sin(t * 9); x.fillStyle = `rgba(255,200,110,${0.18 * fl})`; x.beginPath(); x.arc(40, 34, 18, 0, Math.PI * 2); x.fill();
+        r(38, 34, 4, 5, "#c9a03c"); r(39, 35, 2, 3, "#ffe08a");
+        r(50, 40, 10, 8, "#6a5a42"); r(53, 34, 4, 4, "#c9a03c"); r(54, 35, 2, 2, "#c8e8ff");
+        r(0, 50, 80, 10, "#0c1e2c"); for (let i = 0; i < 80; i += 8) r(i + Math.sin(t * 1.3 + i) * 2, 52, 4, 1, "#2a5a72");
+      } else if (kind === "halcyon3"){
+        r(0, 0, 80, 60, "#020308"); stars(22, 60, 17);
+        r(10, 24, 56, 10, "#5a5448"); r(8, 22, 6, 14, "#4a463c"); r(64, 26, 8, 6, "#3a362e"); r(20, 18, 10, 6, "#4a463c"); r(40, 34, 14, 4, "#4a463c");
+        for (let i = 0; i < 5; i++) r(16 + i * 9, 27, 3, 2, Math.sin(t * 2 + i) > 0.3 ? "#ffe08a" : "#3a362e");
+        r(72, 28, 3, 2, Math.sin(t * 4) > 0 ? "#e05050" : "#601818");
+        const bx = 40 + Math.cos(t * 0.3) * 4; r(bx, 48, 6, 3, "#c8c4b8"); r(bx + 6, 49, 2, 1, "#5ab0ff");
+      } else if (kind === "wren3"){
+        r(0, 0, 80, 60, "#120c24"); r(0, 18, 80, 10, "#2a1838"); stars(10, 18, 29); r(66, 4, 4, 4, "#e8e8d8");
+        r(18, 10, 40, 30, "#6a5a4e"); for (let y = 0; y < 8; y++) r(38 - y * 3, 2 + y, y * 6, 1, "#3a2e2a");
+        for (let k = 0; k < 3; k++){ r(22 + k * 12, 16, 6, 6, "#2a1e18"); r(22 + k * 12, 28, 6, 6, "#2a1e18"); }
+        r(46, 4, 4, 4, "#1a2a48"); r(47, 5, 2, 2, Math.sin(t * 2) > 0 ? "#ffe08a" : "#c9a03c");
+        r(0, 40, 80, 20, "#1e3a1c"); for (let i = 0; i < 80; i += 4) r(i, 40 + (i % 8 ? 0 : 1), 3, 2, "#2c5228");
+        r(58, 36, 22, 16, "#16301a"); r(66, 42, 6, 10, "#0a140a");
+      } else {
+        r(0, 0, 80, 60, "#0a0f22"); stars(12, 24, 5); r(8, 4, 4, 4, "#e8e8d8");
+        r(0, 22, 26, 22, "#5a4030"); r(26, 24, 22, 20, "#7a3a2a"); r(48, 16, 32, 28, "#d8d4c8"); r(60, 4, 8, 14, "#d8d4c8");
+        r(62, 8, 2, 3, Math.sin(t * 8) > 0 ? "#ffe08a" : "#f0b44c"); r(65, 8, 2, 3, Math.sin(t * 8 + 1) > 0 ? "#ffe08a" : "#f0b44c");
+        r(4, 30, 4, 5, "#e0a050"); r(16, 30, 4, 5, "#e0a050");
+        r(0, 44, 80, 16, "#16241a"); r(36, 38, 6, 10, "#3a5a4a"); r(37, 34, 4, 4, "#4a6a5a"); r(33, 48, 12, 5, "#7a7a74");
+        x.fillStyle = "rgba(255,220,130,0.12)"; x.beginPath(); x.moveTo(63, 10); x.lineTo(66, 10); x.lineTo(42, 34); x.lineTo(40, 35); x.closePath(); x.fill();
+      }
+    });
+    if (!still) requestAnimationFrame(draw);
+  }
+  draw();
+}
+</script>
+</body>
+</html>

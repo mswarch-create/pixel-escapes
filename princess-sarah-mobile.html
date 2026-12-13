@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07090f">
+<title>The Way Home</title>
+<style>
+:root{--bg:#07090f;--panel:#0f1520;--ink:#ddd5c4;--dim:#7d8594;--amber:#f0b44c;--storm:#d49a9a;--line:#232e3d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Courier New",ui-monospace,Consolas,monospace}
+body{display:flex;justify-content:center;min-height:100%}
+#game{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 12px;position:relative}
+#hud{display:flex;justify-content:space-between;width:100%;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);gap:4px 14px;flex-wrap:wrap}
+#hud b{color:var(--amber);font-weight:normal}
+#hud .warn,#hud .warn b{color:var(--storm)}
+#hudDiff{color:var(--amber)}
+#stage{position:relative;line-height:0;border:2px solid var(--line);box-shadow:0 0 0 4px #000,0 10px 30px #000}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#scene{cursor:crosshair;touch-action:none}
+#side{display:flex;flex-direction:column;gap:8px;width:100%}
+#label{min-height:18px;font-size:14px;color:var(--amber);letter-spacing:.06em;text-transform:uppercase;width:100%;text-align:center}
+#msg{width:100%;min-height:92px;max-height:150px;overflow-y:auto;background:var(--panel);border:2px solid var(--line);padding:8px 12px;font-size:15px;line-height:1.45;white-space:pre-wrap}
+#msg .storm{color:var(--storm);font-style:italic}
+#bar{display:flex;gap:10px;align-items:center;width:100%;justify-content:space-between;flex-wrap:wrap}
+#inv{display:flex;gap:6px;min-height:46px;flex-wrap:wrap}
+.slot{width:46px;height:46px;background:var(--panel);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.slot.sel{border-color:var(--amber);box-shadow:0 0 8px var(--amber)}
+.slot canvas{width:36px;height:36px}
+.slot.empty{cursor:default;opacity:.35}
+#btns{display:flex;gap:6px;flex-wrap:wrap}
+button{background:transparent;color:var(--dim);border:2px solid var(--line);font-family:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;cursor:pointer}
+button:hover{color:var(--amber);border-color:var(--amber)}
+.mob{display:none}
+.overlay{position:absolute;inset:0;background:rgba(5,7,12,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;line-height:1.5;z-index:5;overflow-y:auto}
+.overlay{justify-content:flex-start}
+.overlay>:first-child{margin-top:auto!important}
+.overlay>:last-child{margin-bottom:auto}
+.overlay h1{color:var(--amber);font-size:28px;letter-spacing:.14em;margin:0 0 6px;text-transform:uppercase}
+.overlay h2{color:var(--dim);font-size:13px;letter-spacing:.2em;margin:0 0 10px;text-transform:uppercase;font-weight:normal}
+.overlay p{max-width:34rem;margin:0 0 12px;font-size:15px}
+.overlay .how{color:var(--dim);font-size:13px}
+.overlay .row{display:flex;gap:10px;margin-top:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.overlay button,.overlay a{font-size:14px;padding:8px 16px;color:var(--amber);border:2px solid var(--amber);text-decoration:none;letter-spacing:.08em;text-transform:uppercase;font-family:inherit}
+.diff{display:inline-block;border:1px solid var(--amber);color:var(--amber);padding:2px 10px;font-size:12px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:14px}
+#panel{position:absolute;inset:0;background:rgba(5,7,12,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1.3;z-index:4;padding:34px 10px 10px;text-align:center}
+#panelBody{display:flex;flex-direction:column;align-items:center;gap:9px;flex:none;transform-origin:center center}
+#panel .ptitle{color:var(--amber);letter-spacing:.14em;text-transform:uppercase;font-size:15px}
+#panel .pnote{color:var(--dim);font-size:13px;max-width:30rem;line-height:1.45}
+#panelClose{position:absolute;top:6px;right:6px;z-index:1;background:var(--panel)}
+.dials{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial button{width:44px;padding:3px 0;font-size:13px;color:var(--amber)}
+.dial .val{min-width:44px;height:42px;padding:0 4px;display:flex;align-items:center;justify-content:center;background:#141008;border:2px solid #8a6a22;color:#ffe08a;font-size:24px;font-weight:bold;box-shadow:inset 0 0 10px #000}
+.keys{display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+.keys button{height:44px;font-size:18px;color:var(--amber)}
+.lcd{min-width:14rem;padding:8px 14px;background:#06140c;border:2px solid #2f6a4a;color:#7dffb0;font-size:24px;letter-spacing:.3em;text-shadow:0 0 6px #3dff90;min-height:46px}
+.seqbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:34rem}
+.seqbtns button{min-width:54px;min-height:46px;font-size:15px;color:var(--ink)}
+.seqshow{display:flex;gap:6px;min-height:34px}
+.seqshow span{min-width:32px;height:32px;padding:0 4px;border:2px solid #8a6a22;color:#ffe08a;display:flex;align-items:center;justify-content:center;font-size:16px;background:#141008}
+.grid{display:grid;gap:6px}
+.grid button{width:58px;height:58px;font-size:12px;border-width:3px}
+.grid button.on{background:#7dffb0;border-color:#c8ffe0;box-shadow:0 0 12px #3dff90;color:#06140c}
+.grid button.off{background:#2a0c0c;border-color:#6a2a2a;color:#d49a9a}
+.choices{display:flex;flex-direction:column;gap:8px;min-width:16rem}
+.choices button{font-size:14px;padding:10px;color:var(--ink);text-transform:none;letter-spacing:.02em}
+.term{width:min(560px,92vw);height:min(330px,60vh);background:#020a06;border:2px solid #2f6a4a;color:#7dffb0;font-size:14px;line-height:1.4;text-align:left;display:flex;flex-direction:column;box-shadow:inset 0 0 30px rgba(61,255,144,.08)}
+.term .out{flex:1;overflow-y:auto;padding:10px 12px;white-space:pre-wrap;text-shadow:0 0 4px rgba(61,255,144,.6)}
+.term form{display:flex;border-top:1px solid #2f6a4a;margin:0}
+.term form span{padding:8px 0 8px 10px}
+.term input{flex:1;background:transparent;border:0;outline:0;color:#c8ffe0;font:inherit;padding:8px;font-size:16px}
+.page{width:min(380px,86vw);min-height:250px;background:#e8dcc0;color:#2a1d10;border:3px solid #8a7a50;padding:16px 20px;text-align:left;font-family:Georgia,serif;font-size:15px;line-height:1.55;box-shadow:0 6px 20px #000}
+.page h3{margin:0 0 8px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;text-align:center;color:#5a3b24}
+.page ol{margin:0;padding-left:26px}
+.pager{display:flex;gap:10px;align-items:center}
+.slidewrap{display:flex;gap:14px;align-items:center}
+.slide{display:grid;gap:2px;background:#05070c;border:3px solid #8a6a22;padding:2px}
+.stile{padding:0;border:0;image-rendering:pixelated;background-repeat:no-repeat;position:relative;cursor:pointer}
+.stile:hover{outline:2px solid var(--amber);outline-offset:-2px}
+.stile span{position:absolute;left:3px;top:2px;font-size:11px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.stile.blank{background:#0a0d14}
+.slideref{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mazewrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.maze{border:3px solid #8a6a22;display:block;shape-rendering:crispEdges}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-auto-rows:40px;gap:4px}
+.pad button{font-size:16px;color:var(--amber);padding:0}
+.ovwrap{position:relative;overflow:hidden;border:3px solid #8a6a22;background:#000}
+.ovbase,.ovsheet{position:absolute;inset:0;line-height:0}
+.ovsheet{transition:transform .15s;pointer-events:none}
+.ovpad{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ovpad button{min-width:46px;min-height:40px;font-size:16px;color:var(--amber)}
+.slate{background:#1d2420;border:10px solid #5a3b24;padding:14px 30px;color:#e8e4d8;font-size:22px;letter-spacing:.25em;font-family:"Segoe Print","Comic Sans MS",cursive;line-height:1.6}
+.wheel{position:relative;width:200px;height:200px;flex:none;border-radius:50%;background:radial-gradient(circle,#2a2010 0 40%,#6b5020 40% 62%,#c9a03c 62% 100%);border:3px solid #8a6a22}
+.wheel .ring{position:absolute;inset:0;transition:transform .25s}
+.wheel span{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;text-align:center;font-weight:bold;font-size:12px;line-height:14px}
+.wheel .outer span{color:#1a1408}.wheel .inner span{color:#ffe08a}
+.wheel .hub{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#8a6a22}
+.wheel .mark{position:absolute;left:50%;top:-6px;margin-left:-6px;border:6px solid transparent;border-top:10px solid #a3402f}
+.clockface{width:180px;height:180px}
+.hidden{display:none!important}
+
+/* ---------- desktop, wide screens: big picture left, controls right ---------- */
+body.desktop.wide{align-items:flex-start}
+body.desktop.wide #game{display:grid;grid-template-columns:auto 360px;grid-template-rows:auto 1fr;align-items:start;column-gap:16px;width:auto!important;padding:10px 16px}
+body.desktop.wide #hud{grid-column:1 / -1;font-size:14px}
+body.desktop.wide #side{height:calc(100vh - 56px);gap:10px}
+body.desktop.wide #label{font-size:16px;min-height:22px}
+body.desktop.wide #msg{flex:1;max-height:none;font-size:17px;line-height:1.5}
+body.desktop.wide .slot{width:54px;height:54px}
+body.desktop.wide .slot canvas{width:44px;height:44px}
+body.desktop.wide #btns{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+body.desktop.wide #btns button{font-size:13px;padding:8px 4px}
+body.desktop .term{font-size:16px}
+.overlay .continue{background:var(--amber);color:#07090f}
+
+/* ---------- mobile build ---------- */
+body.mobile{align-items:flex-start;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body.mobile .mob{display:inline-block}
+body.mobile #game{width:100%;max-width:920px;padding:8px 10px 14px;gap:6px}
+body.mobile #hud{font-size:11px}
+body.mobile #msg{min-height:80px;max-height:28vh}
+body.mobile .slot{width:50px;height:50px}
+body.mobile .slot canvas{width:40px;height:40px}
+body.mobile #btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+body.mobile #btns button{min-height:42px;padding:6px 4px;font-size:12px}
+body.mobile #btns .show{color:var(--amber);border-color:var(--amber)}
+body.mobile button:hover{color:inherit;border-color:var(--line)}
+body.mobile button:active{color:var(--amber);border-color:var(--amber)}
+body.mobile #panel{position:fixed;inset:0;z-index:20;padding-top:52px;background:rgba(5,7,12,.97)}
+body.mobile #panelClose{position:fixed;top:10px;right:10px;min-height:40px;padding:6px 12px}
+body.mobile .dial button{min-height:38px;width:46px}
+body.mobile .keys{grid-template-columns:repeat(3,62px)}
+body.mobile .keys button{height:52px}
+body.mobile.land #game{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;max-width:none;column-gap:12px}
+body.mobile.land #hud{grid-column:1 / -1}
+body.mobile.land #side{height:calc(100vh - 40px)}
+body.mobile.land #msg{flex:1;max-height:none;min-height:40px;font-size:14px}
+body.mobile.land .slot{width:40px;height:40px}
+body.mobile.land .slot canvas{width:32px;height:32px}
+body.mobile.land #btns button{min-height:34px;padding:4px;font-size:11px}
+
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="hud"><span id="hudTitle"></span><span id="hudDiff"></span><span>Score <b id="score">0</b>/100</span><span id="clockwrap"><span id="clockLabel"></span> <b id="clock">0:00</b></span></div>
+  <div id="stage"><canvas id="scene" width="160" height="120"></canvas>
+    <div id="panel" class="hidden"><button id="panelClose">&#x2715; Back</button><div id="panelBody"></div></div>
+  </div>
+  <div id="side">
+    <div id="label"></div>
+    <div id="msg"></div>
+    <div id="bar">
+      <div id="inv"></div>
+      <div id="btns">
+        <button data-a="show" class="show">Show</button>
+        <button data-a="hint" id="hintBtn">Hint</button>
+        <button data-a="help">Help</button>
+        <button data-a="save">Save</button>
+        <button data-a="load">Load</button>
+        <button data-a="restart">Restart</button>
+        <button data-a="sound" id="soundBtn">Sound: on</button>
+      </div>
+    </div>
+  </div>
+  <div class="overlay" id="title"></div>
+  <div class="overlay hidden" id="end">
+    <h1 id="endTitle"></h1>
+    <p id="endText"></p>
+    <p id="endScore" style="color:var(--amber)"></p>
+    <div class="row"><a id="contLink" class="continue hidden" href="#"></a></div>
+    <div class="row"><button id="again">Play again</button><a href="index.html">All games</a></div>
+  </div>
+</div>
+<script>
+const MODE = "mobile";
+"use strict";
+/* =============================================================
+   PIXEL ESCAPE ENGINE
+   Shared by every game. A game file defines a global GAME object
+   (scenes, items, puzzles, hints); this file runs it.
+   MODE ("desktop" | "mobile") is set by the page template.
+   ============================================================= */
+const W = 160, H = 120;
+const cv = document.getElementById("scene"), ctx = cv.getContext("2d");
+const $msg = document.getElementById("msg"), $label = document.getElementById("label"), $inv = document.getElementById("inv");
+const $panel = document.getElementById("panel"), $pbody = document.getElementById("panelBody");
+
+let G = null, sel = null, started = false, T = 0, flash = 0, nextFlash = 6, panelType = null, pdown = null, showHotUntil = 0;
+const mouse = { x: 80, y: 60, in: false };
+
+/* ---------------- drawing helpers ---------------- */
+function r(x, y, w, h, c){ ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function span(y0, y1, fl, fr, c){ ctx.fillStyle = c; for (let y = y0; y < y1; y++){ const a = Math.round(fl(y)), b = Math.round(fr(y)); if (b > a) ctx.fillRect(a, y, b - a, 1); } }
+function hash(x, y){ let n = (x * 374761393 + y * 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+function noise(x, y, w, h, c, d, seed = 0){ ctx.fillStyle = c; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (hash(x + i + seed * 131, y + j + seed * 71) < d) ctx.fillRect(x + i, y + j, 1, 1); }
+function dither(x, y, w, h, c){ ctx.fillStyle = c; for (let j = 0; j < h; j++) for (let i = (j & 1); i < w; i += 2) ctx.fillRect(x + i, y + j, 1, 1); }
+function grad(y0, h, cols){ const bh = h / cols.length; cols.forEach((c, k) => { r(0, y0 + k * bh, W, Math.ceil(bh) + 1, c); if (k) dither(0, Math.round(y0 + k * bh), W, 2, cols[k - 1]); }); }
+function line(x0, y0, x1, y1, c, t = 1){ const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0 || 1; for (let i = 0; i <= n; i++) r(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, t, t, c); }
+function circle(cx, cy, rad, c){ span(Math.ceil(cy - rad), Math.floor(cy + rad) + 1, y => cx - Math.sqrt(Math.max(0, rad * rad - (y - cy) ** 2)), y => cx + Math.sqrt(Math.max(0, rad * rad - (y - cy) ** 2)) + 1, c); }
+const PAL = { k:"#05070c", K:"#1a1d24", g:"#4a4f57", G:"#6d737c", w:"#d8d4c8", W:"#f4f0e4", y:"#f0b44c", Y:"#ffe08a", o:"#c9a03c", O:"#8a6a22",
+  b:"#5a3b24", B:"#3d2716", n:"#7a5233", r:"#a3402f", R:"#6e2a20", s:"#8fb8c8", S:"#4d7486", f:"#e2bf98", h:"#9a9a9a", c:"#c9b28a", e:"#2e4628",
+  E:"#4f7a3a", p:"#7a4a9a", P:"#b98ad8", m:"#3dff90", M:"#1f7a4a", a:"#5ab0ff", A:"#2a5a9a", x:"#e05050", z:"#ff9ad0" };
+function spr(rows, x, y, map){ for (let j = 0; j < rows.length; j++){ const row = rows[j]; for (let i = 0; i < row.length; i++){ const ch = row[i]; if (ch === ".") continue; const col = (map && map[ch]) || PAL[ch]; if (col){ ctx.fillStyle = col; ctx.fillRect(x + i, y + j, 1, 1); } } } }
+function rain(n, x0, y0, w, h, col){
+  ctx.fillStyle = col;
+  for (let i = 0; i < n; i++){
+    const sx = hash(i, 7) * (w + 20), sp = 60 + hash(i, 3) * 40;
+    const y = (hash(i, 11) * h + T * sp) % h, x = (sx - (T * sp * 0.35)) % (w + 20);
+    const xx = x0 + ((x + w + 20) % (w + 20)) - 10, yy = y0 + y;
+    if (xx >= x0 && xx < x0 + w - 1){ ctx.fillRect(xx | 0, yy | 0, 1, 1); ctx.fillRect((xx - 1) | 0, (yy + 1) | 0, 1, 1); ctx.fillRect((xx - 1) | 0, (yy + 2) | 0, 1, 1); }
+  }
+}
+function stars(n, x0, y0, w, h, seed = 1, drift = 0){
+  for (let i = 0; i < n; i++){
+    const x = x0 + ((hash(i, seed) * w + T * drift * (0.3 + hash(i, seed + 5))) % w), y = y0 + hash(seed, i) * h;
+    const tw = Math.sin(T * (1 + hash(i, 9) * 3) + i) > 0.6;
+    r(x, y, 1, 1, tw ? "#ffffff" : hash(i, 4) < 0.5 ? "#8a93b0" : "#5a6280");
+  }
+}
+function back(label, to){ return { r: [50, 106, 60, 14], label, nav: true, click: () => go(to) }; }
+
+/* ---------------- audio (all synthesized) ---------------- */
+const AU = { c: null, muted: false };
+try { AU.muted = localStorage.getItem("pixel-escapes.muted") === "1"; } catch (e) {}
+function audioInit(){
+  if (AU.c){ if (AU.c.state === "suspended") AU.c.resume(); return; }
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  const c = AU.c = new A();
+  AU.master = c.createGain(); AU.master.gain.value = AU.muted ? 0 : 0.9; AU.master.connect(c.destination);
+  AU.sfx = c.createGain(); AU.sfx.gain.value = 0.85; AU.sfx.connect(AU.master);
+  AU.amb = c.createGain(); AU.amb.gain.value = 0.5; AU.amb.connect(AU.master);
+  AU.muffle = c.createBiquadFilter(); AU.muffle.type = "lowpass"; AU.muffle.frequency.value = 16000; AU.muffle.connect(AU.amb);
+  const len = c.sampleRate * 3;
+  AU.white = c.createBuffer(1, len, c.sampleRate); const w = AU.white.getChannelData(0); for (let i = 0; i < len; i++) w[i] = Math.random() * 2 - 1;
+  AU.brown = c.createBuffer(1, len, c.sampleRate); const b = AU.brown.getChannelData(0); let l = 0; for (let i = 0; i < len; i++){ l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; b[i] = l * 3.5; }
+  const loop = buf => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, Math.random() * 2); return s; };
+  const lfo = (f, depth, target) => { const o = c.createOscillator(); o.frequency.value = f; const g = c.createGain(); g.gain.value = depth; o.connect(g); g.connect(target); o.start(); };
+  const filt = (type, f, q) => { const x = c.createBiquadFilter(); x.type = type; x.frequency.value = f; if (q) x.Q.value = q; return x; };
+  // hiss: rain, vents, rustling leaves
+  const rhp = filt("highpass", 1500), rlp = filt("lowpass", 7000);
+  AU.hiss = c.createGain(); AU.hiss.gain.value = 0;
+  loop(AU.white).connect(rhp); rhp.connect(rlp); rlp.connect(AU.hiss); AU.hiss.connect(AU.muffle);
+  // wind: wandering band of brown noise
+  const wbp = filt("bandpass", 500, 1.2); lfo(0.09, 260, wbp.frequency); lfo(0.23, 90, wbp.frequency);
+  const wmod = c.createGain(); wmod.gain.value = 0.6; lfo(0.07, 0.4, wmod.gain);
+  AU.wind = c.createGain(); AU.wind.gain.value = 0;
+  loop(AU.brown).connect(wbp); wbp.connect(wmod); wmod.connect(AU.wind); AU.wind.connect(AU.muffle);
+  // low: slow swells (sea, river, distant rumble)
+  const slp = filt("lowpass", 420); lfo(0.11, 180, slp.frequency);
+  const smod = c.createGain(); smod.gain.value = 0.55; lfo(0.11, 0.45, smod.gain);
+  AU.low = c.createGain(); AU.low.gain.value = 0;
+  loop(AU.brown).connect(slp); slp.connect(smod); smod.connect(AU.low); AU.low.connect(AU.muffle);
+  // drone: machine hum
+  const dlp = filt("lowpass", 260); AU.drone = c.createGain(); AU.drone.gain.value = 0;
+  [55, 55.6, 110.3].forEach((f, i) => { const o = c.createOscillator(); o.type = i === 2 ? "triangle" : "sawtooth"; o.frequency.value = f; const g = c.createGain(); g.gain.value = i === 2 ? 0.1 : 0.08; o.connect(g); g.connect(dlp); o.start(); });
+  lfo(0.3, 60, dlp.frequency);
+  dlp.connect(AU.drone); AU.drone.connect(AU.muffle);
+  if (G) setEnv(G.scene);
+}
+function setEnv(s){
+  if (!AU.c) return;
+  const e = Object.assign({ hiss: 0, wind: 0, low: 0, drone: 0, muffle: 16000 }, (GAME.env && GAME.env[s]) || {}), t = AU.c.currentTime;
+  // the beds stay quiet: themed one-shot sounds (GAME.ambience) carry the atmosphere
+  ["hiss", "wind", "low", "drone"].forEach(k => AU[k].gain.setTargetAtTime(e[k] * (GAME.bedLevel || 0.3), t, 0.5));
+  AU.muffle.frequency.setTargetAtTime(e.muffle, t, 0.3);
+}
+function tone(f, dur, o = {}){
+  if (!AU.c) return;
+  const c = AU.c, t = c.currentTime + (o.at || 0), osc = c.createOscillator(), g = c.createGain();
+  osc.type = o.type || "sine"; osc.frequency.setValueAtTime(f, t);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.2, t + (o.attack || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g); g.connect(o.dest || AU.sfx); osc.start(t); osc.stop(t + dur + 0.05);
+}
+function burst(dur, o = {}){
+  if (!AU.c) return;
+  const c = AU.c, t = c.currentTime + (o.at || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = o.brown ? AU.brown : AU.white;
+  f.type = o.type || "lowpass"; f.frequency.setValueAtTime(o.f || 1000, t); if (o.q) f.Q.value = o.q;
+  if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.3, t + (o.attack || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(o.dest || AU.sfx); s.start(t, Math.random() * 2); s.stop(t + dur + 0.05);
+}
+const SFX = {
+  pickup(){ tone(660, .12, { type: "triangle", vol: .16 }); tone(990, .2, { type: "triangle", vol: .14, at: .08 }); },
+  select(){ tone(1400, .04, { type: "square", vol: .03 }); },
+  step(){ [0, .2].forEach(a => burst(.08, { f: 260, vol: .4, at: a, brown: true })); },
+  fail(){ tone(150, .14, { type: "square", vol: .05 }); tone(110, .18, { type: "square", vol: .05, at: .1 }); },
+  thump(at = 0){ burst(.2, { f: 180, vol: .55, brown: true, at }); },
+  drawer(){ burst(.3, { type: "bandpass", f: 500, to: 900, q: 2, vol: .25 }); SFX.thump(.28); },
+  unlock(){ tone(240, .06, { type: "square", vol: .1 }); burst(.04, { type: "highpass", f: 3000, vol: .3, at: .02 }); tone(70, .9, { type: "sawtooth", vol: .05, at: .3, to: 50 }); },
+  creak(at = 0){ tone(95, .5, { type: "sawtooth", vol: .06, at, to: 70 }); },
+  crack(at = 0){ burst(.09, { type: "highpass", f: 1200, vol: .5, at }); burst(.12, { f: 400, vol: .3, at, brown: true }); },
+  rustle(){ burst(.4, { type: "bandpass", f: 3000, q: .6, vol: .1, attack: .12 }); },
+  clunk(){ tone(180, .12, { type: "square", vol: .08 }); burst(.12, { f: 600, vol: .35, brown: true }); },
+  bell(at = 0, f = 392){ [1, 2.76, 5.4].forEach((m, i) => tone(f * m, 2.6 / (i + 1), { vol: .07 / (i + 1), at })); },
+  chime(){ [880, 1320, 1760].forEach((f, i) => tone(f, .9, { type: "triangle", vol: .06, at: i * .09 })); },
+  ratchet(){ for (let i = 0; i < 14; i++) burst(.025, { type: "highpass", f: 2000, vol: .25, at: i * .09 }); },
+  beep(f = 880){ tone(f, .09, { type: "square", vol: .05 }); },
+  boop(){ tone(520, .08, { type: "square", vol: .05 }); tone(780, .1, { type: "square", vol: .05, at: .08 }); },
+  denied(){ tone(220, .18, { type: "square", vol: .06 }); tone(165, .3, { type: "square", vol: .06, at: .17 }); },
+  whoosh(){ burst(.5, { type: "bandpass", f: 300, to: 2500, q: .8, vol: .35, attack: .1 }); },
+  spark(){ for (let i = 0; i < 5; i++) burst(.03, { type: "highpass", f: 4000, vol: .3, at: i * .05 + Math.random() * .03 }); },
+  match(){ burst(.06, { type: "highpass", f: 2500, vol: .35 }); burst(.6, { type: "bandpass", f: 500, to: 900, q: .8, vol: .22, at: .05, attack: .08 }); },
+  harp(f, at = 0){ tone(f, 1.4, { type: "triangle", vol: .12, at }); tone(f * 2, .8, { vol: .03, at }); },
+  thunder(delay){ if (delay < .6) burst(.25, { type: "highpass", f: 800, vol: .25, at: delay, dest: AU.muffle }); burst(3.6, { f: 240, to: 55, vol: 1.2, brown: true, at: delay + .05, attack: .15, dest: AU.muffle }); },
+  wave(at = 0){ burst(2.2, { f: 300, to: 1400, vol: .5, brown: true, attack: .7, at }); burst(1.6, { type: "highpass", f: 1800, vol: .12, attack: .5, at: at + .5 }); },
+  owl(at = 0){ tone(392, .35, { vol: .07, at, to: 370, attack: .08 }); tone(370, .55, { vol: .07, at: at + .55, to: 330, attack: .1 }); tone(392, .3, { vol: .05, at: at + 1.3, to: 360, attack: .08 }); },
+  wolf(at = 0){ tone(330, 2.4, { type: "triangle", vol: .05, at, to: 520, attack: .6 }); tone(520, 1.5, { type: "triangle", vol: .04, at: at + 2.2, to: 300, attack: .1 }); },
+  gust(){ burst(3, { type: "bandpass", f: 300, to: 900, q: .7, vol: .35, brown: true, attack: 1.2 }); },
+  groan(at = 0){ tone(48 + Math.random() * 20, 2.5, { type: "sawtooth", vol: .08, at, to: 30, attack: .6 }); tone(90, 1.5, { type: "sawtooth", vol: .03, at: at + .4, to: 70, attack: .3 }); },
+  clank(at = 0){ tone(300 + Math.random() * 200, .6, { type: "triangle", vol: .06, at }); tone(820, .3, { vol: .03, at }); burst(.08, { f: 1200, vol: .25, at }); },
+  static(){ burst(.9, { type: "bandpass", f: 1800, q: 1.5, vol: .12, attack: .05 }); for (let i = 0; i < 4; i++) tone(600 + Math.random() * 600, .1, { type: "square", vol: .02, at: .1 + i * .18 }); },
+  toll(at = 0, n = 1){ for (let i = 0; i < n; i++) SFX.bell(at + i * 2.2, 196); },
+  bark(at = 0){ for (let i = 0; i < 2; i++){ burst(.12, { type: "bandpass", f: 700, q: 2, vol: .3, at: at + i * .3, brown: true }); tone(280, .1, { type: "sawtooth", vol: .04, at: at + i * .3, to: 200 }); } },
+  cart(){ for (let i = 0; i < 12; i++) burst(.05, { f: 400, vol: .2, brown: true, at: i * .28 + Math.random() * .05 }); SFX.creak(.5); SFX.creak(2); },
+  crickets(){ const f = 4200 + Math.random() * 500; for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) tone(f, .03, { vol: .02, at: j * .4 + i * .06 }); },
+  gull(at = 0){ tone(1500, .18, { type: "sawtooth", vol: .05, at, to: 900 }); tone(1300, .24, { type: "sawtooth", vol: .04, at: at + .2, to: 780 }); },
+  hammer(){ [0, .5, 1].forEach(a => { tone(1100, .3, { type: "triangle", vol: .04, at: a }); burst(.04, { type: "highpass", f: 3000, vol: .15, at: a }); }); },
+  drip(){ tone(1400 + Math.random() * 600, .12, { vol: .05, to: 500 }); },
+  alarm(){ for (let i = 0; i < 3; i++){ tone(660, .22, { type: "square", vol: .04, at: i * .5 }); tone(440, .22, { type: "square", vol: .04, at: i * .5 + .25 }); } },
+  win(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 2.6, { type: "triangle", vol: .09, at: .3 + i * .18, attack: .05 })); SFX.bell(.3, 523); },
+  lose(){ tone(110, 3, { type: "sawtooth", vol: .07, to: 40 }); burst(2.6, { f: 500, to: 80, vol: .55, brown: true, at: .2, attack: .05 }); }
+};
+function setMuted(m){
+  AU.muted = m;
+  try { localStorage.setItem("pixel-escapes.muted", m ? "1" : "0"); } catch (e) {}
+  if (AU.c) AU.master.gain.setTargetAtTime(m ? 0 : 0.9, AU.c.currentTime, 0.05);
+  const b = document.getElementById("soundBtn"); if (b) b.textContent = "Sound: " + (m ? "off" : "on");
+}
+document.addEventListener("visibilitychange", () => { if (!AU.c) return; document.hidden ? AU.c.suspend() : AU.c.resume(); });
+
+/* ---------------- state ---------------- */
+const TOTAL = () => GAME.minutes * 60;
+const SAVE_KEY = () => GAME.id + ".save.v1";
+function fresh(){
+  const g = { scene: GAME.start, order: [], time: 0, score: 0, awarded: {}, flags: {}, ev: 0, done: false, won: false, hintsUsed: 0,
+    pz: {}, loc: Object.assign({}, GAME.locs) };
+  Object.keys(g.loc).forEach(id => { if (g.loc[id] === "inv") g.order.push(id); });
+  return g;
+}
+const F = () => G.flags;
+const has = id => G.loc[id] === "inv";
+const at = (id, s) => G.loc[id] === (s || G.scene);
+const val = v => typeof v === "function" ? v() : v;
+function award(k, p){ if (!G.awarded[k]){ G.awarded[k] = 1; G.score += p; hud(); } }
+function msg(t, cls){ $msg.innerHTML = ""; addMsg(t, cls); }
+function addMsg(t, cls){ const p = document.createElement("div"); p.textContent = t; if (cls) p.className = cls; $msg.appendChild(p); $msg.scrollTop = 0; }
+function take(id, text, pts, key){
+  G.loc[id] = "inv"; if (!G.order.includes(id)) G.order.push(id);
+  msg(text || `You take the ${GAME.items[id].name.toLowerCase()}.`);
+  SFX.pickup();
+  if (pts) award(key || id, pts);
+  renderInv();
+}
+function give(id){ G.loc[id] = "inv"; if (!G.order.includes(id)) G.order.push(id); renderInv(); }
+function consume(id){ G.loc[id] = "used"; G.order = G.order.filter(x => x !== id); if (sel === id) sel = null; renderInv(); }
+function item(id){ return GAME.items[id]; }
+
+/* ---------------- navigation ---------------- */
+function go(id){
+  const s = GAME.scenes[id];
+  if (s.dark && !GAME.hasLight()){
+    SFX.fail();
+    return msg(val(s.darkMsg) || "It's pitch black in there. You need a light.");
+  }
+  if (s.canEnter){ const why = s.canEnter(); if (why){ SFX.fail(); return msg(why); } }
+  G.scene = id; sel = null; renderInv(); SFX.step(); setEnv(id);
+  msg(val(s.enter));
+  if (s.onEnter) s.onEnter();
+}
+
+/* ---------------- end states ---------------- */
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function win(text, delay = 5000){
+  if (G.done) return;
+  G.won = true; G.done = true; G.wonAt = T; closePanel(); SFX.win();
+  msg(text);
+  setTimeout(() => endScreen(true), delay);
+}
+function lose(){
+  if (G.done) return;
+  G.done = true; closePanel(); SFX.lose();
+  msg(val(GAME.loseMsg), "storm");
+  setTimeout(() => endScreen(false), 2800);
+}
+function endScreen(won){
+  document.getElementById("endTitle").textContent = val(won ? GAME.winTitle : GAME.loseTitle);
+  document.getElementById("endText").textContent = val(won ? GAME.winText : GAME.loseText);
+  const left = Math.max(0, TOTAL() - G.time);
+  document.getElementById("endScore").textContent = `Score ${G.score}/100 · ${won ? "Time to spare " + fmt(left) + " · " : ""}Rank: ${GAME.rank(G.score, won)}`;
+  const cl = document.getElementById("contLink");
+  if (won && GAME.sequel){ cl.href = GAME.sequel.id + "-" + MODE + ".html"; cl.textContent = "Continue the story: " + GAME.sequel.title + " ▶"; cl.classList.remove("hidden"); }
+  else cl.classList.add("hidden");
+  document.getElementById("end").classList.remove("hidden");
+}
+
+/* ---------------- HUD ---------------- */
+function hintsLeft(){ return GAME.hints === Infinity ? Infinity : Math.max(0, GAME.hints - (G ? G.hintsUsed : 0)); }
+function hud(){
+  document.getElementById("score").textContent = G.score;
+  const left = TOTAL() - G.time;
+  document.getElementById("clock").textContent = G.won ? "--" : fmt(left);
+  document.getElementById("clockwrap").className = left < 180 && !G.won ? "warn" : "";
+  const hb = document.getElementById("hintBtn"), hl = hintsLeft();
+  const t = hl === Infinity ? "Hint" : `Hint (${hl})`;
+  if (hb.textContent !== t) hb.textContent = t;
+}
+
+/* ---------------- inventory UI ---------------- */
+function iconCanvas(id){
+  const c = document.createElement("canvas"); c.width = 12; c.height = 12;
+  const x = c.getContext("2d"), it = item(id), rows = val(it.icon), map = it.iconMap ? it.iconMap() : null;
+  rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") { const col = (map && map[ch]) || PAL[ch]; if (col){ x.fillStyle = col; x.fillRect(i, j, 1, 1); } } }));
+  return c;
+}
+function renderInv(){
+  $inv.innerHTML = "";
+  G.order.forEach(id => {
+    const s = document.createElement("div");
+    s.className = "slot" + (sel === id ? " sel" : "");
+    s.title = item(id).name;
+    s.appendChild(iconCanvas(id));
+    s.addEventListener("click", () => clickItem(id));
+    s.addEventListener("mouseenter", () => { $label.textContent = sel && sel !== id ? `Use ${item(sel).name} on ${item(id).name}` : item(id).name; });
+    s.addEventListener("mouseleave", () => { $label.textContent = ""; });
+    $inv.appendChild(s);
+  });
+  for (let i = G.order.length; i < 6; i++){ const s = document.createElement("div"); s.className = "slot empty"; $inv.appendChild(s); }
+}
+function clickItem(id){
+  audioInit();
+  if (!started || G.done) return;
+  if (sel && sel !== id){
+    const a = sel; sel = null;
+    if (!(GAME.combine && GAME.combine(a, id))){ SFX.fail(); msg("Those don't go together."); }
+    renderInv(); return;
+  }
+  if (sel === id){ sel = null; renderInv(); return msg("You put it away."); }
+  if (item(id).open){ SFX.select(); return openPanel(val(item(id).open)); }
+  sel = id; renderInv(); SFX.select();
+  msg(item(id).name.toUpperCase() + ": " + val(item(id).desc) + "\n\n(Selected. " + (MODE === "mobile" ? "Tap" : "Click") + " something to use it on, or " + (MODE === "mobile" ? "tap" : "click") + " it again to put it away.)");
+}
+
+/* ---------------- close-up puzzles ---------------- */
+const LET = i => String.fromCharCode(65 + ((i % 26) + 26) % 26);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+function spec(){ return panelType ? val(GAME.panels[panelType]) : null; }
+function pstate(name, init){ if (!G.pz[name]) G.pz[name] = init(); return G.pz[name]; }
+function closePanel(){ panelType = null; $panel.classList.add("hidden"); }
+function openPanel(name){
+  panelType = name; $panel.classList.remove("hidden");
+  F()["seen_" + name] = true;
+  const sp = spec(); if (sp.onOpen) sp.onOpen();
+  renderPanel();
+}
+function solvePanel(sp){
+  const st = G.pz[panelType]; if (st) st.solved = true;
+  (sp.sound || SFX.unlock)();
+  sp.onSolve();
+  if (!sp.keepOpen) setTimeout(() => { if (panelType && !G.done) closePanel(); }, 700);
+}
+function isSolved(sp){ return (sp.solved && sp.solved()) || (G.pz[panelType] && G.pz[panelType].solved); }
+const KINDS = {
+  dial: {
+    init: sp => ({ v: Array(sp.count).fill(sp.startAt || 0) }),
+    html: (sp, st) => {
+      const syms = sp.symbols;
+      return (sp.above || "") + '<div class="dials">' + st.v.map((v, i) => `<div class="dial"><button data-i="${i}" data-d="1">▲</button><div class="val"${sp.valStyle ? ` style="${sp.valStyle}"` : ""}>${syms[v]}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join("") + "</div>";
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-i]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      const i = +b.dataset.i, n = sp.symbols.length;
+      st.v[i] = (st.v[i] + +b.dataset.d + n) % n; SFX.select(); renderPanel();
+      if (st.v.map(k => sp.symbols[k]).join("|") === sp.answer.join("|")) solvePanel(sp);
+    }))
+  },
+  keypad: {
+    init: () => ({ v: "" }),
+    html: (sp, st) => (sp.above || "") + `<div class="lcd">${esc(st.v.padEnd(sp.length, "_").split("").join(""))}</div><div class="keys">` +
+      (sp.keys || "123456789C0⏎").split("").map(k => `<button data-k="${k}">${k}</button>`).join("") + "</div>",
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-k]").forEach(b => b.addEventListener("click", () => KINDS.keypad.press(sp, st, b.dataset.k))),
+    press: (sp, st, k) => {
+      if (isSolved(sp) || G.done) return;
+      if (k === "C"){ st.v = ""; SFX.select(); return renderPanel(); }
+      if (k === "⏎"){ if (st.v.length) KINDS.keypad.check(sp, st); return; }
+      if (st.v.length >= sp.length) return;
+      st.v += k; SFX.beep(700 + "0123456789".indexOf(k) * 40); renderPanel();
+      if (st.v.length === sp.length) setTimeout(() => KINDS.keypad.check(sp, st), 250);
+    },
+    check: (sp, st) => {
+      if (st.v === sp.answer) return solvePanel(sp);
+      SFX.denied(); st.v = ""; renderPanel();
+      msg(val(sp.wrong) || "The code is rejected. The display clears.");
+    }
+  },
+  seq: {
+    init: () => ({ v: [] }),
+    html: (sp, st) => {
+      const byId = id => sp.buttons.find(b => b.id === id);
+      return (sp.above || "") +
+        `<div class="seqshow">${[...Array(sp.length)].map((_, i) => { const b = st.v[i] && byId(st.v[i]); return `<span${b && b.color ? ` style="background:${b.color}"` : ""}>${b ? (b.color ? "" : esc(b.short || b.label)) : ""}</span>`; }).join("")}</div>` +
+        `<div class="seqbtns">${sp.buttons.map(b => `<button data-q="${b.id}"${b.color ? ` style="border-color:${b.color};color:${b.color}"` : ""}>${esc(b.label)}</button>`).join("")}</div>` +
+        (sp.noClear ? "" : `<div class="row"><button data-q="__clear">Start over</button></div>`);
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-q]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done || st.busy) return;
+      const id = b.dataset.q;
+      if (id === "__clear"){ st.v = []; SFX.select(); return renderPanel(); }
+      const btn = sp.buttons.find(x => x.id === id);
+      st.v.push(id); (btn.sound || SFX.select)(); renderPanel();
+      if (st.v.length === sp.length){
+        st.busy = true;
+        setTimeout(() => {
+          st.busy = false;
+          if (st.v.join("|") === sp.answer.join("|")) return solvePanel(sp);
+          SFX.fail(); st.v = []; renderPanel();
+          msg(val(sp.wrong) || "Nothing happens. Whatever you did, it wasn't right.");
+        }, 450);
+      }
+    }))
+  },
+  lights: {
+    init: sp => ({ v: sp.start.slice() }),
+    html: (sp, st) => (sp.above || "") + `<div class="grid" style="grid-template-columns:repeat(${sp.size},auto)">` +
+      st.v.map((on, i) => `<button data-l="${i}" class="${on ? "on" : "off"}">${sp.labels ? esc(sp.labels[i]) : ""}</button>`).join("") +
+      `</div><div class="row"><button data-l="reset">Reset</button></div>`,
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-l]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      if (b.dataset.l === "reset"){ st.v = sp.start.slice(); SFX.clunk(); return renderPanel(); }
+      const i = +b.dataset.l, n = sp.size, x = i % n, y = (i / n) | 0;
+      [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < n && yy < n) st.v[yy * n + xx] ^= 1; });
+      SFX.clunk(); renderPanel();
+      if (st.v.every(Boolean)) setTimeout(() => solvePanel(sp), 300);
+    }))
+  },
+  clock: {
+    init: () => ({ h: 12, m: 0 }),
+    html: (sp, st) => {
+      const ha = ((st.h % 12) + st.m / 60) * 30, ma = st.m * 6;
+      const hand = (a, len, w, c) => `<line x1="50" y1="50" x2="${50 + Math.sin(a * Math.PI / 180) * len}" y2="${50 - Math.cos(a * Math.PI / 180) * len}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+      const nums = [...Array(12)].map((_, i) => { const a = (i + 1) * 30 * Math.PI / 180; return `<text x="${50 + Math.sin(a) * 37}" y="${50 - Math.cos(a) * 37 + 3.5}" font-size="9" text-anchor="middle" fill="#2a1d10" font-family="Georgia,serif">${["I","II","III","IIII","V","VI","VII","VIII","IX","X","XI","XII"][i]}</text>`; }).join("");
+      return (sp.above || "") + `<svg class="clockface" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#e8dcc0" stroke="#8a6a22" stroke-width="4"/>${nums}${hand(ha, 22, 3.5, "#2a1d10")}${hand(ma, 33, 2, "#2a1d10")}<circle cx="50" cy="50" r="3" fill="#8a6a22"/></svg>` +
+        `<div class="dials"><button data-c="h-1">◀ Hour</button><button data-c="h1">Hour ▶</button><button data-c="m-5">◀ Minute</button><button data-c="m5">Minute ▶</button></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-c]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      const k = b.dataset.c[0], d = +b.dataset.c.slice(1);
+      if (k === "h") st.h = ((st.h - 1 + d + 12) % 12) + 1;
+      else { st.m += d; if (st.m >= 60){ st.m = 0; st.h = (st.h % 12) + 1; } if (st.m < 0){ st.m = 55; st.h = ((st.h + 10) % 12) + 1; } }
+      SFX.ratchet && burst(.03, { type: "highpass", f: 2500, vol: .2 }); renderPanel();
+      if (st.h === sp.answer[0] && st.m === sp.answer[1]) setTimeout(() => solvePanel(sp), 350);
+    }))
+  },
+  choice: {
+    init: () => ({}),
+    html: sp => (sp.above || "") + `<div class="choices">${sp.options.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join("")}</div>`,
+    bind: sp => $pbody.querySelectorAll("button[data-o]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      if (+b.dataset.o === sp.answer) return solvePanel(sp);
+      SFX.fail(); if (sp.onWrong) sp.onWrong(+b.dataset.o);
+    }))
+  },
+  terminal: {
+    init: sp => ({ lines: [val(sp.banner) || ""] }),
+    html: (sp, st) => `<div class="term"><div class="out">${esc(st.lines.join("\n"))}</div><form><span>${esc(val(sp.prompt) || ">")}</span><input autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Command"></form></div>`,
+    bind: (sp, st) => {
+      const out = $pbody.querySelector(".out"), inp = $pbody.querySelector("input");
+      out.scrollTop = out.scrollHeight;
+      $pbody.querySelector("form").addEventListener("submit", e => {
+        e.preventDefault();
+        const cmd = inp.value.trim(); if (!cmd || G.done) return;
+        st.lines.push((val(sp.prompt) || ">") + " " + cmd);
+        if (cmd.toLowerCase() === "clear") st.lines = [];
+        else { const o = sp.handle(cmd); if (o) st.lines.push(o); }
+        if (st.lines.length > 200) st.lines = st.lines.slice(-200);
+        SFX.beep(1200);
+        if (panelType) { renderPanel(); const i2 = $pbody.querySelector("input"); if (i2) i2.focus(); }
+      });
+      if (MODE === "desktop") setTimeout(() => inp.focus(), 30);
+    }
+  },
+  wheel: {
+    init: () => ({ shift: 0 }),
+    html: (sp, st) => {
+      const step = 360 / 26;
+      const ring = (R, cls) => `<div class="ring ${cls}"${cls === "inner" ? ` style="transform:rotate(${st.shift * step}deg)"` : ""}>` +
+        [...Array(26)].map((_, i) => `<span style="transform:rotate(${i * step}deg) translateY(-${R}px)">${LET(i)}</span>`).join("") + "</div>";
+      return (sp.above || "") + `<div class="wheel">${ring(82, "outer")}${ring(51, "inner")}<div class="hub"></div><div class="mark"></div></div>
+        <div class="dials"><button data-s="-1">◀ Turn</button><div class="pnote" style="min-width:10rem">Inner <b style="color:#ffe08a">A</b> sits under outer <b style="color:#ffe08a">${LET(st.shift)}</b></div><button data-s="1">Turn ▶</button></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-s]").forEach(b => b.addEventListener("click", () => { st.shift = (st.shift + +b.dataset.s + 26) % 26; SFX.select(); renderPanel(); }))
+  },
+  pages: {
+    init: () => ({ p: 0 }),
+    html: (sp, st) => `<div class="page">${sp.pages[st.p]}</div><div class="pager"><button data-p="-1"${st.p ? "" : " disabled"}>◀ Prev</button><span class="pnote">Page ${st.p + 1} of ${sp.pages.length}</span><button data-p="1"${st.p < sp.pages.length - 1 ? "" : " disabled"}>Next ▶</button></div>`,
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-p]").forEach(b => b.addEventListener("click", () => { st.p = Math.max(0, Math.min(sp.pages.length - 1, st.p + +b.dataset.p)); SFX.rustle(); renderPanel(); }))
+  },
+  info: { init: () => ({}), html: sp => val(sp.html), bind: () => {} },
+
+  /* sliding picture puzzle: sp.size (3 or 4), sp.picture() returns an SVG string, sp.px tile size */
+  slide: {
+    init: sp => {
+      const n = sp.size, N = n * n, t = [...Array(N).keys()];
+      let b = N - 1, last = -1, seed = sp.seed || 12345;
+      for (let k = 0; k < (sp.shuffle || 90); k++){
+        const nb = slideNeighbours(b, n).filter(x => x !== last);
+        seed = (seed * 16807) % 2147483647;
+        const m = nb[seed % nb.length]; t[b] = t[m]; t[m] = N - 1; last = b; b = m;
+      }
+      return { t, moves: 0 };
+    },
+    html: (sp, st) => {
+      const n = sp.size, px = sp.px || 70, url = svgURL(val(sp.picture)), N = n * n;
+      const tiles = st.t.map((k, i) => k === N - 1 && !isSolved(sp)
+        ? `<div class="stile blank"></div>`
+        : `<button class="stile" data-s="${i}" aria-label="Tile ${k + 1}" style="background-image:${url};background-size:${n * px}px ${n * px}px;background-position:${-(k % n) * px}px ${-((k / n) | 0) * px}px">${sp.numbers ? `<span>${k + 1}</span>` : ""}</button>`).join("");
+      return (sp.above || "") + `<div class="slidewrap"><div class="slide" style="grid-template-columns:repeat(${n},${px}px);grid-auto-rows:${px}px">${tiles}</div>` +
+        (sp.preview === false ? "" : `<div class="slideref"><div class="pnote">Picture</div><div style="width:${n * 22}px;height:${n * 22}px;background-image:${url};background-size:cover;border:2px solid #8a6a22"></div><div class="pnote">Moves: ${st.moves}</div></div>`) +
+        `</div><div class="row"><button data-s="reset">Shuffle again</button></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-s]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      const n = sp.size, N = n * n;
+      if (b.dataset.s === "reset"){ Object.assign(st, KINDS.slide.init(sp)); SFX.rustle(); return renderPanel(); }
+      const i = +b.dataset.s, blank = st.t.indexOf(N - 1);
+      if (!slideNeighbours(blank, n).includes(i)){ SFX.select(); return; }
+      st.t[blank] = st.t[i]; st.t[i] = N - 1; st.moves++;
+      (sp.moveSound || SFX.clunk)(); renderPanel();
+      if (st.t.every((k, j) => k === j)) setTimeout(() => solvePanel(sp), 300);
+    }))
+  },
+
+  /* maze: sp.map is an array of strings. # wall, . floor, S start, E exit; other letters are
+     marks described in sp.marks = { X: { color, label, take() } } or doors in sp.doors = { D: () => "why blocked" | null } */
+  maze: {
+    init: sp => { let p = null; sp.map.forEach((row, y) => { const x = row.indexOf("S"); if (x >= 0) p = { x, y }; }); return { x: p.x, y: p.y, got: {}, seen: {} }; },
+    html: (sp, st) => {
+      const m = sp.map, c = sp.cell || 20, w = m[0].length * c, h = m.length * c, fog = sp.fog;
+      if (fog) for (let y = st.y - fog; y <= st.y + fog; y++) for (let x = st.x - fog; x <= st.x + fog; x++) st.seen[x + "," + y] = 1;
+      let cells = "";
+      m.forEach((row, y) => [...row].forEach((ch, x) => {
+        const key = x + "," + y, vis = !fog || st.seen[key] || isSolved(sp);
+        if (!vis){ cells += `<rect x="${x * c}" y="${y * c}" width="${c}" height="${c}" fill="#020304"/>`; return; }
+        const near = !fog || (Math.abs(x - st.x) <= fog && Math.abs(y - st.y) <= fog);
+        const wall = ch === "#";
+        cells += `<rect x="${x * c}" y="${y * c}" width="${c}" height="${c}" fill="${wall ? (sp.wall || "#3a3a44") : (sp.floor || "#141820")}" opacity="${near ? 1 : 0.45}"/>`;
+        const mark = sp.marks && sp.marks[ch], door = sp.doors && sp.doors[ch];
+        if (ch === "E") cells += `<rect x="${x * c + 3}" y="${y * c + 3}" width="${c - 6}" height="${c - 6}" fill="${sp.exitColor || "#3dff90"}"/>`;
+        else if (mark && !st.got[key]) cells += `<circle cx="${x * c + c / 2}" cy="${y * c + c / 2}" r="${c / 3.2}" fill="${mark.color || "#ffe08a"}"/>`;
+        else if (door && !(door.open && door.open())) cells += `<rect x="${x * c + 2}" y="${y * c + 2}" width="${c - 4}" height="${c - 4}" fill="${door.color || "#8a5a2a"}" stroke="#2a1d10"/>`;
+      }));
+      cells += `<circle cx="${st.x * c + c / 2}" cy="${st.y * c + c / 2}" r="${c / 2.6}" fill="${sp.player || "#f0b44c"}" stroke="#000"/>`;
+      return (sp.above || "") + `<div class="mazewrap"><svg class="maze" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${cells}</svg>` +
+        `<div class="pad"><span></span><button data-m="0,-1" aria-label="Up">▲</button><span></span><button data-m="-1,0" aria-label="Left">◀</button><span></span><button data-m="1,0" aria-label="Right">▶</button><span></span><button data-m="0,1" aria-label="Down">▼</button><span></span></div></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-m]").forEach(b => b.addEventListener("click", () => { const [dx, dy] = b.dataset.m.split(",").map(Number); KINDS.maze.move(sp, st, dx, dy); })),
+    move: (sp, st, dx, dy) => {
+      if (isSolved(sp) || G.done) return;
+      const x = st.x + dx, y = st.y + dy, row = sp.map[y], ch = row && row[x];
+      if (!ch || ch === "#"){ SFX.thump(); return; }
+      const door = sp.doors && sp.doors[ch];
+      if (door && !(door.open && door.open())){ SFX.fail(); msg(val(door.msg) || "Something blocks the way."); return; }
+      st.x = x; st.y = y; (sp.stepSound || SFX.select)();
+      // glide: keep going straight along a plain corridor, stopping at junctions, corners, doors and marks
+      const cell = (cx, cy) => (sp.map[cy] || "")[cx];
+      const special = (cx, cy) => { const c2 = cell(cx, cy); return c2 === "E" || (sp.marks && sp.marks[c2] && !st.got[cx + "," + cy]); };
+      for (let n = 0; sp.glide !== false && n < 80 && !special(st.x, st.y); n++){
+        const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([ax, ay]) => !(ax === -dx && ay === -dy) && cell(st.x + ax, st.y + ay) && cell(st.x + ax, st.y + ay) !== "#");
+        if (open.length !== 1 || open[0][0] !== dx || open[0][1] !== dy) break;
+        const nd = sp.doors && sp.doors[cell(st.x + dx, st.y + dy)];
+        if (nd && !(nd.open && nd.open())) break;
+        st.x += dx; st.y += dy;
+        if (sp.fog) for (let yy = st.y - sp.fog; yy <= st.y + sp.fog; yy++) for (let xx = st.x - sp.fog; xx <= st.x + sp.fog; xx++) st.seen[xx + "," + yy] = 1;
+      }
+      const key = st.x + "," + st.y, ch2 = cell(st.x, st.y), mark = sp.marks && sp.marks[ch2];
+      if (mark && !st.got[key]){ st.got[key] = 1; mark.take && mark.take(); }
+      renderPanel();
+      if (ch2 === "E") setTimeout(() => solvePanel(sp), 250);
+    }
+  },
+
+  /* overlay: a see-through sheet (sp.sheet, SVG) moved and turned over a picture (sp.base, SVG)
+     until it lines up. sp.w, sp.h size; sp.step pixels per move; sp.answer [x, y, turns]; sp.start [x, y, turns] */
+  overlay: {
+    init: sp => { const s = sp.start || [0, 0, 0]; return { x: s[0], y: s[1], r: s[2] || 0 }; },
+    html: (sp, st) => {
+      const step = sp.step || 20;
+      return (sp.above || "") + `<div class="ovwrap" style="width:${sp.w}px;height:${sp.h}px">` +
+        `<div class="ovbase">${val(sp.base)}</div>` +
+        `<div class="ovsheet" style="transform:translate(${st.x * step}px,${st.y * step}px) rotate(${st.r * 90}deg)">${val(sp.sheet)}</div></div>` +
+        `<div class="ovpad"><button data-o="-1,0,0" aria-label="Slide left">◀</button><button data-o="0,-1,0" aria-label="Slide up">▲</button><button data-o="0,1,0" aria-label="Slide down">▼</button><button data-o="1,0,0" aria-label="Slide right">▶</button>` +
+        (sp.rotate ? `<button data-o="0,0,-1" aria-label="Turn left">⟲</button><button data-o="0,0,1" aria-label="Turn right">⟳</button>` : "") + `</div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-o]").forEach(b => b.addEventListener("click", () => { const [dx, dy, dr] = b.dataset.o.split(",").map(Number); KINDS.overlay.move(sp, st, dx, dy, dr); })),
+    move: (sp, st, dx, dy, dr) => {
+      if (isSolved(sp) || G.done) return;
+      const lim = sp.range || 4;
+      st.x = Math.max(-lim, Math.min(lim, st.x + dx)); st.y = Math.max(-lim, Math.min(lim, st.y + dy)); st.r = (st.r + dr + 4) % 4;
+      SFX.rustle(); renderPanel();
+      const a = sp.answer;
+      if (st.x === a[0] && st.y === a[1] && st.r % 4 === (a[2] || 0)) setTimeout(() => solvePanel(sp), 400);
+    }
+  }
+};
+function slideNeighbours(i, n){ const x = i % n, y = (i / n) | 0, out = []; if (x > 0) out.push(i - 1); if (x < n - 1) out.push(i + 1); if (y > 0) out.push(i - n); if (y < n - 1) out.push(i + n); return out; }
+// single-quoted so it can sit inside a double-quoted style="" attribute
+function svgURL(svg){ return `url('data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29")}')`; }
+function renderPanel(){
+  if (!panelType) return;
+  const sp = spec(), K = KINDS[sp.kind], st = pstate(panelType, () => K.init(sp));
+  let h = sp.title ? `<div class="ptitle">${esc(val(sp.title))}</div>` : "";
+  if (isSolved(sp) && sp.solvedHtml) h += val(sp.solvedHtml);
+  else h += K.html(sp, st);
+  if (sp.note) h += `<div class="pnote">${val(sp.note)}</div>`;
+  $pbody.innerHTML = h;
+  if (!(isSolved(sp) && sp.solvedHtml)) K.bind(sp, st);
+  if (sp.after) sp.after();
+  // shrink the close-up to fit the stage, whatever the window size
+  $pbody.style.transform = "none";
+  if (sp.kind === "terminal"){
+    const term = $pbody.querySelector(".term");
+    if (term){ term.style.width = Math.min(MODE === "desktop" ? 760 : 560, $panel.clientWidth - 24) + "px"; term.style.height = Math.max(160, Math.min(MODE === "desktop" ? 520 : 330, $panel.clientHeight - 90)) + "px"; }
+  } else {
+    const s = Math.min(MODE === "desktop" ? 2.4 : 1.6, ($panel.clientHeight - 70) / $pbody.offsetHeight, ($panel.clientWidth - 24) / $pbody.offsetWidth);
+    $pbody.style.transform = `translateY(12px) scale(${s})`;
+  }
+}
+document.getElementById("panelClose").addEventListener("click", closePanel);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") return closePanel();
+  if (panelType && e.target.tagName !== "INPUT"){
+    const sp = spec();
+    if (sp && sp.kind === "keypad"){
+      const keys = sp.keys || "123456789C0⏎";
+      let k = e.key.toUpperCase();
+      if (k === "ENTER") k = "⏎"; if (k === "BACKSPACE") k = "C";
+      if (keys.includes(k)){ e.preventDefault(); KINDS.keypad.press(sp, G.pz[panelType], k); }
+    }
+    const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }[e.key];
+    if (sp && dir && sp.kind === "maze"){ e.preventDefault(); KINDS.maze.move(sp, G.pz[panelType], dir[0], dir[1]); }
+    if (sp && dir && sp.kind === "overlay" && e.key.startsWith("Arrow")){ e.preventDefault(); KINDS.overlay.move(sp, G.pz[panelType], dir[0], dir[1], 0); }
+  }
+});
+
+/* ---------------- canvas input (mouse and touch) ---------------- */
+function toScene(e){ const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * W / b.width, y: (e.clientY - b.top) * H / b.height }; }
+function hots(){ return GAME.scenes[G.scene].hot().filter(Boolean); }
+function hit(x, y){ return hots().find(h => x >= h.r[0] && x < h.r[0] + h.r[2] && y >= h.r[1] && y < h.r[1] + h.r[3]); }
+function hoverAt(p){
+  mouse.x = p.x; mouse.y = p.y; mouse.in = true;
+  const h = started && !G.done ? hit(p.x, p.y) : null;
+  cv.style.cursor = h ? "pointer" : "crosshair";
+  $label.textContent = h ? (sel ? `Use ${item(sel).name} on ${h.label}` : (h.nav ? "→ " : "") + h.label) : (sel ? `Use ${item(sel).name} on…` : " ");
+  return h;
+}
+cv.addEventListener("pointerdown", e => {
+  if (!G) return;
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  const p = toScene(e); pdown = { x: p.x, y: p.y, moved: false }; hoverAt(p);
+});
+cv.addEventListener("pointermove", e => {
+  if (!G) return;
+  if (e.pointerType === "mouse" || pdown){
+    const p = toScene(e); hoverAt(p);
+    if (pdown && Math.hypot(p.x - pdown.x, p.y - pdown.y) > 5) pdown.moved = true;
+  }
+});
+cv.addEventListener("pointerup", e => {
+  if (!pdown) return;
+  const moved = pdown.moved; pdown = null;
+  if (!moved || e.pointerType === "mouse") act(toScene(e));
+});
+cv.addEventListener("pointercancel", () => { pdown = null; });
+cv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !pdown){ mouse.in = false; $label.textContent = sel ? `Use ${item(sel).name} on…` : ""; } });
+cv.addEventListener("contextmenu", e => { e.preventDefault(); if (sel){ sel = null; renderInv(); } });
+function act(p){
+  audioInit();
+  if (!started || G.done) return;
+  mouse.x = p.x; mouse.y = p.y; mouse.in = true;
+  const h = hit(p.x, p.y);
+  if (h) $label.textContent = (sel ? `${item(sel).name} → ` : h.nav ? "→ " : "") + h.label;
+  if (sel){
+    const id = sel; sel = null; renderInv();
+    if (!h) return msg("You put it away.");
+    if (h.use && h.use(id)) return;
+    SFX.fail();
+    return msg(`Using the ${item(id).name.toLowerCase()} on that does nothing.`);
+  }
+  if (h) h.click();
+}
+
+/* ---------------- buttons ---------------- */
+function hint(){
+  const hl = hintsLeft();
+  if (hl <= 0) return msg("You're out of hints on " + GAME.difficulty + ". You're on your own now.");
+  if (GAME.hints !== Infinity) G.hintsUsed++;
+  msg("Hint: " + GAME.hint() + (GAME.hints !== Infinity ? `\n(${hintsLeft()} hint${hintsLeft() === 1 ? "" : "s"} left.)` : ""));
+  hud();
+}
+const HELP_DESKTOP = "HOW TO PLAY\n• Point at things to see what they are. Click to look at or take them.\n• Labels starting with → lead somewhere else.\n• SHOW outlines everything you can click: amber for things, blue for ways out.\n• Click an item in your bag to select it, then click something in the picture (or another item) to use it. Right-click to cancel.\n• Some items (books, notes) open up when clicked.\n• In dark places, your light follows the pointer.\n• M toggles sound. Esc closes a close-up.";
+const HELP_MOBILE = "HOW TO PLAY\n• Tap things to look at or take them.\n• Drag your finger over the picture to see what's what without acting. Labels starting with → lead somewhere else.\n• SHOW outlines everything you can touch: amber for things, blue for ways out.\n• Tap an item in your bag to select it, then tap something in the picture (or another item) to use it. Tap empty space to cancel.\n• Some items (books, notes) open up when tapped.\n• In dark places, drag your finger to move your light.\n• On iPhone, the silent switch also mutes the game.";
+const ACTIONS = {
+  hint: () => started && !G.done && hint(),
+  help: () => msg((MODE === "mobile" ? HELP_MOBILE : HELP_DESKTOP) + "\n• Difficulty: " + GAME.difficulty + ". " + (GAME.hints === Infinity ? "Unlimited hints." : GAME.hints + " hints in total.")),
+  show: () => { if (!started || G.done) return; showHotUntil = T + 2.5; SFX.select(); },
+  save: () => { if (!started) return; try { localStorage.setItem(SAVE_KEY(), JSON.stringify(G)); msg("Game saved in this browser."); } catch (e) { msg("Couldn't save: this browser is blocking storage."); } },
+  load: () => {
+    let s = null; try { s = localStorage.getItem(SAVE_KEY()); } catch (e) {}
+    if (!s) return msg("No saved game found.");
+    G = JSON.parse(s); G.wonAt = T; sel = null; started = true; audioInit(); setEnv(G.scene); hideOverlays(); renderInv(); hud();
+    if (GAME.onLoad) GAME.onLoad();
+    msg("Game restored. " + val(GAME.scenes[G.scene].enter));
+  },
+  restart: () => newGame(),
+  sound: () => { audioInit(); setMuted(!AU.muted); }
+};
+document.addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.metaKey && e.target.tagName !== "INPUT"){ audioInit(); setMuted(!AU.muted); } });
+document.querySelectorAll("#btns button").forEach(b => b.addEventListener("click", () => ACTIONS[b.dataset.a]()));
+function hideOverlays(){ closePanel(); document.getElementById("title").classList.add("hidden"); document.getElementById("end").classList.add("hidden"); }
+function newGame(){
+  G = fresh(); sel = null; started = true; audioInit(); setEnv(G.scene); hideOverlays(); renderInv(); hud();
+  msg(val(GAME.scenes[G.scene].enter) + (GAME.startMsg ? "\n\n" + val(GAME.startMsg) : ""));
+}
+
+/* ---------------- render loop ---------------- */
+function darkness(){
+  const img = ctx.getImageData(0, 0, W, H), d = img.data, tint = GAME.lightTint || [1.12, 1, 0.82];
+  const cx = mouse.in ? mouse.x : 80, cy = mouse.in ? mouse.y : 64, rad = (GAME.lightRadius || 44) + Math.sin(T * 9) * 1.2 + Math.sin(T * 23) * 0.6;
+  const amb = GAME.darkAmbient || 0.2;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    const dist = Math.hypot(x - cx, y - cy);
+    const f = dist < rad * 0.55 ? 1 : dist < rad * 0.8 ? 0.72 : dist < rad ? ((x + y) & 1 ? 0.35 : 0.5) : amb;
+    const i = (y * W + x) * 4;
+    d[i] = Math.min(255, d[i] * f * tint[0]); d[i + 1] = Math.min(255, d[i + 1] * f * tint[1]); d[i + 2] = Math.min(255, d[i + 2] * f * tint[2]);
+  }
+  ctx.putImageData(img, 0, 0);
+}
+const AMB = [];
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; T += dt;
+  if (G){
+    if (started && !G.done && !document.hidden){
+      G.time += dt;
+      const ev = GAME.events || [];
+      while (G.ev < ev.length && G.time >= ev[G.ev][0]){ addMsg(ev[G.ev][1], "storm"); G.ev++; (GAME.eventSfx || SFX.bell)(); }
+      if (G.time >= TOTAL()) lose();
+      hud();
+    }
+    const s = GAME.scenes[G.scene];
+    s.draw();
+    if (s.dark) darkness();
+    if (started && !document.hidden){
+      if (GAME.lightning){
+        nextFlash -= dt;
+        if (nextFlash <= 0){ flash = 0.18; nextFlash = 8 + Math.random() * 12; SFX.thunder(0.3 + Math.random() * 1.8); }
+      }
+      if (GAME.tick) GAME.tick(dt);
+      (GAME.ambience || []).forEach((a, i) => {
+        if (AMB[i] == null) AMB[i] = a.every[0] * Math.random() + 2;
+        AMB[i] -= dt;
+        if (AMB[i] > 0) return;
+        AMB[i] = a.every[0] + Math.random() * (a.every[1] - a.every[0]);
+        const sc = a.scenes;
+        if (sc && !(sc === "outdoor" ? s.outdoor : sc === "indoor" ? !s.outdoor : sc.includes(G.scene))) return;
+        if (a.flash && s.outdoor) flash = 0.18;
+        a.play(s);
+      });
+    }
+    if (flash > 0){ flash -= dt; if (s.outdoor){ ctx.fillStyle = "rgba(190,205,255,0.22)"; ctx.fillRect(0, 0, W, H); } }
+    if (started && T < showHotUntil){
+      const a = 0.55 + 0.45 * Math.sin(T * 9);
+      ctx.lineWidth = 1;
+      hots().forEach(h => {
+        ctx.strokeStyle = h.nav ? `rgba(143,200,230,${a})` : `rgba(255,200,90,${a})`;
+        ctx.strokeRect(h.r[0] + 0.5, h.r[1] + 0.5, h.r[2] - 1, h.r[3] - 1);
+      });
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function fit(){
+  const vw = window.innerWidth, vh = window.innerHeight;
+  if (MODE === "mobile"){
+    const land = vw > vh && vh < 600;
+    document.body.classList.toggle("land", land);
+    let w = land ? Math.min((vh - 44) * W / H, vw * 0.58) : Math.min(vw - 24, Math.max(280, (vh - 340) * W / H), 900);
+    if (w >= 480) w = Math.floor(w / W) * W;
+    w = Math.max(160, Math.floor(w));
+    cv.style.width = w + "px"; cv.style.height = Math.round(w * H / W) + "px";
+  } else {
+    const wide = vw >= 900;
+    document.body.classList.toggle("wide", wide);
+    let h;
+    if (wide){
+      h = Math.min(vh - 60, (vw - 420) * H / W);
+      h = Math.max(H * 2, Math.floor(h / 4) * 4);
+      document.getElementById("game").style.width = "";
+    } else {
+      h = Math.max(H * 2, Math.min((vw - 40) * H / W, vh - 300));
+      document.getElementById("game").style.width = Math.max(h * W / H + 24, 340) + "px";
+    }
+    cv.style.height = Math.round(h) + "px"; cv.style.width = Math.round(h * W / H) + "px";
+  }
+  if (panelType) renderPanel();
+}
+
+/* ---------------- boot ---------------- */
+function boot(){
+  document.body.classList.add(MODE);
+  if (GAME.accent) document.documentElement.style.setProperty("--amber", GAME.accent);
+  if (GAME.palette) Object.assign(PAL, GAME.palette);
+  document.title = GAME.title + (MODE === "mobile" ? " (mobile)" : "");
+  document.getElementById("hudTitle").textContent = GAME.title;
+  document.getElementById("hudDiff").textContent = GAME.difficulty;
+  document.getElementById("clockLabel").textContent = GAME.clockLabel;
+  const hintTxt = GAME.hints === Infinity ? "unlimited hints" : GAME.hints + " hints";
+  const how = MODE === "mobile"
+    ? "Tap things to look and take. Drag your finger to explore" + (GAME.darkScenes ? " (and to move your light in the dark)" : "") + ". Tap SHOW to reveal everything you can touch.<br>Tap an item in your bag, then tap something to use it on."
+    : "Point at things to see what they are. Click to look and take. SHOW outlines everything you can click.<br>Click an item in your bag, then click something to use it on.";
+  document.getElementById("title").innerHTML =
+    `<h1>${GAME.title}</h1><h2>${GAME.subtitle}</h2>` +
+    `<div class="diff">${GAME.difficulty} · ${GAME.minutes} min · ${hintTxt}</div>` +
+    GAME.intro.map(p => `<p>${p}</p>`).join("") +
+    `<p class="how">${how}<br>${GAME.goal}</p>` +
+    `<div class="row"><button id="begin">Begin</button><button id="cont" class="hidden">Continue saved game</button><a href="${GAME.home || "index.html"}">All games</a></div>`;
+  if (GAME.home) document.querySelectorAll('#end a[href="index.html"]').forEach(a => a.href = GAME.home);
+  document.getElementById("begin").addEventListener("click", newGame);
+  document.getElementById("cont").addEventListener("click", ACTIONS.load);
+  document.getElementById("again").addEventListener("click", newGame);
+  try { if (localStorage.getItem(SAVE_KEY())) document.getElementById("cont").classList.remove("hidden"); } catch (e) {}
+  $label.textContent = MODE === "mobile" ? "Drag a finger to look · tap to act" : "";
+  setMuted(AU.muted);
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", () => setTimeout(fit, 250));
+  fit();
+  G = fresh(); renderInv(); hud();
+  requestAnimationFrame(frame);
+}
+
+</script>
+<script>
+/* =============================================================
+   PRINCESS SARAH, PART 1: THE WAY HOME  (Easy)
+   Story by the user. Princess Sarah is lost in the Whispering
+   Woods and must get back to the castle in time for dinner.
+   ============================================================= */
+function mixc(a, b, t){ const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
+function eve(){ return Math.min(1, G.time / (GAME.minutes * 60)); }
+function sky(h){ const t = eve(); grad(0, h, [mixc("#5aa4e0", "#34306e", t), mixc("#84bce8", "#7a4486", t), mixc("#b4d8f0", "#d8705a", t), mixc("#e4f0d8", "#f0aa5a", t)]); circle(18 + t * 12, 8 + t * 22, 6, mixc("#fff6c8", "#ff9a40", t)); }
+function leafy(x, y, s, c){ r(x - 2 * s, y, 4 * s, 30 * s, "#5a3a22"); circle(x, y, 12 * s, c || "#2e6a2a"); circle(x - 7 * s, y + 5 * s, 9 * s, "#357a30"); circle(x + 7 * s, y + 4 * s, 9 * s, "#28602a"); }
+function darkfir(x, y, s){ r(x - 1, y + 20 * s, 3, 10 * s, "#2a1e16"); span(y, y + 22 * s, yy => x - (yy - y) * 0.45, yy => x + (yy - y) * 0.45, "#1a3020"); }
+function grass(y0){ r(0, y0, W, H - y0, "#3e7a32"); noise(0, y0, W, H - y0, "#4c8c3c", 0.3, 3); noise(0, y0, W, H - y0, "#2e6226", 0.15, 7); }
+function flowers(n, x0, y0, w, h, col, seed){ for (let i = 0; i < n; i++){ const x = x0 + hash(i, seed) * w, y = y0 + hash(seed, i) * h; r(x, y, 2, 2, col); r(x + .5, y + 2, 1, 2, "#2e6226"); } }
+function pony(x, y){
+  const c = "#c8905a", d = "#a87048", m = "#5a3420";
+  r(x + 6, y + 8, 18, 9, c); r(x + 2, y + 2, 7, 10, c); r(x - 3, y + 2, 8, 5, c); r(x - 4, y + 4, 3, 3, d);
+  r(x, y + 3, 1, 1, "#140c08"); r(x + 3, y, 2, 2, c); r(x + 6, y + 1, 3, 11, m); r(x + 24, y + 9, 3, 10, m);
+  [7, 11, 18, 22].forEach(lx => { r(x + lx, y + 17, 2, 6, d); r(x + lx, y + 23, 2, 1, "#2a1a10"); });
+  r(x - 2, y + 3, 7, 1, "#e070a0"); r(x + 12, y + 7, 7, 3, "#8a2a4a");
+}
+function granny(x, y){ r(x, y + 9, 10, 22, "#5a3a6a"); r(x - 1, y + 12, 12, 6, "#7a4a8a"); circle(x + 5, y + 5, 4, "#e2c2a2"); r(x + 1, y, 8, 3, "#c8c8c8"); r(x + 8, y + 5, 2, 2, "#d0a080"); r(x + 3, y + 4, 1, 1, "#140c08"); r(x + 6, y + 4, 1, 1, "#140c08"); r(x - 3, y + 16, 2, 15, "#6a4a2a"); }
+function cat(x, y){ circle(x + 8, y + 7, 7, "#141018"); r(x + 2, y + 1, 3, 4, "#141018"); r(x + 11, y + 1, 3, 4, "#141018"); r(x + 4, y + 4, 2, 1, "#f0d040"); r(x + 10, y + 4, 2, 1, "#f0d040"); r(x + 14, y + 10, 6, 2, "#141018"); }
+
+/* ---- little picture icons (chest wheels, jar labels) ---- */
+const PIC = {
+  acorn: `<rect x="2" y="3" width="8" height="3" fill="#6a4020"/><rect x="5" y="1" width="2" height="2" fill="#4a2a10"/><rect x="3" y="6" width="6" height="3" fill="#c88a40"/><rect x="4" y="9" width="4" height="1" fill="#c88a40"/><rect x="5" y="10" width="2" height="1" fill="#c88a40"/>`,
+  mushroom: `<rect x="2" y="3" width="8" height="3" fill="#d83030"/><rect x="3" y="2" width="6" height="1" fill="#d83030"/><rect x="4" y="3" width="1" height="1" fill="#fff"/><rect x="7" y="4" width="1" height="1" fill="#fff"/><rect x="4" y="6" width="4" height="4" fill="#f0e8d8"/>`,
+  berry: `<rect x="5" y="1" width="3" height="2" fill="#3a9a3a"/><rect x="3" y="3" width="3" height="3" fill="#a02a6a"/><rect x="6" y="3" width="3" height="3" fill="#c03a7a"/><rect x="4" y="6" width="3" height="3" fill="#c03a7a"/><rect x="7" y="6" width="2" height="2" fill="#a02a6a"/>`,
+  leaf: `<rect x="6" y="1" width="3" height="2" fill="#4aa83a"/><rect x="4" y="3" width="5" height="2" fill="#4aa83a"/><rect x="3" y="5" width="5" height="2" fill="#3a9030"/><rect x="2" y="7" width="4" height="2" fill="#3a9030"/><rect x="2" y="9" width="1" height="2" fill="#6a4020"/>`
+};
+const picSVG = (k, px) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="${px}" height="${px}" shape-rendering="crispEdges">${PIC[k]}</svg>`;
+const WHEEL = ["acorn", "mushroom", "berry", "leaf"].map(k => picSVG(k, 30));
+const JARS = [["leaf", 3], ["mushroom", 1], ["acorn", 4], ["berry", 2]];   // left to right on the shelf
+const NAMES = { acorn: "Acorns", mushroom: "Mushrooms", berry: "Berries", leaf: "Mint leaves" };
+
+function jarsSVG(){
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 150" width="280" style="max-width:100%"><rect width="280" height="150" fill="#2a221c"/><rect y="118" width="280" height="8" fill="#6a4a2a"/>`;
+  JARS.forEach(([k, n], i) => {
+    const x = 12 + i * 68;
+    s += `<rect x="${x}" y="30" width="52" height="88" rx="6" fill="#9ac0c0" opacity=".55"/><rect x="${x + 6}" y="20" width="40" height="12" fill="#8a5a2a"/>`;
+    s += `<g transform="translate(${x + 8} 50) scale(3)">${PIC[k]}</g>`;
+    s += `<rect x="${x + 4}" y="92" width="44" height="20" fill="#f0e4c0"/><text x="${x + 26}" y="107" font-family="Georgia,serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#2a1d10">No. ${n}</text>`;
+    s += `<text x="${x + 26}" y="142" font-family="Georgia,serif" font-size="11" text-anchor="middle" fill="#e8dcc0">${NAMES[k]}</text>`;
+  });
+  return s + `</svg>`;
+}
+
+function mapSVG(){
+  const t = (x, y, s, c, sz, b) => `<text x="${x}" y="${y}" font-family="Georgia,serif" font-size="${sz || 11}" text-anchor="middle" fill="${c || "#2a1d10"}"${b ? ' font-weight="bold"' : ""}>${s}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 300" width="280" style="max-width:100%">
+<rect width="280" height="300" fill="#e8dcb4"/><rect x="4" y="4" width="272" height="292" fill="none" stroke="#8a6a3a" stroke-width="2"/>
+${t(140, 22, "The Whispering Woods", "#5a3a1a", 14, true)}
+<rect x="112" y="36" width="56" height="26" fill="#8a8a94"/><rect x="108" y="30" width="10" height="32" fill="#8a8a94"/><rect x="162" y="30" width="10" height="32" fill="#8a8a94"/><rect x="134" y="48" width="12" height="14" fill="#4a3a2a"/><rect x="112" y="26" width="2" height="6" fill="#5a3a1a"/><rect x="114" y="26" width="6" height="4" fill="#d83a6a"/>
+${t(140, 76, "THE CASTLE", "#5a3a1a", 11, true)}
+<path d="M0 104 C70 96 210 112 280 102 L280 124 C210 134 70 118 0 126 Z" fill="#7ab0d8"/>
+<rect x="36" y="102" width="26" height="6" fill="#6a4a2a"/><path d="M30 98l36 16M66 98l-36 16" stroke="#c02a2a" stroke-width="3"/>
+${t(48, 140, "Bridge broken", "#a02a2a", 10)}
+<circle cx="132" cy="110" r="3" fill="#fff"/><circle cx="140" cy="114" r="3" fill="#fff"/><circle cx="148" cy="110" r="3" fill="#fff"/><circle cx="156" cy="115" r="3" fill="#fff"/>
+${t(222, 140, "Cross at the", "#1a4a7a", 10)}${t(222, 152, "white stones", "#1a4a7a", 10, true)}
+<path d="M114 166 q10 -8 20 0 q10 -8 20 0 q10 -8 20 0" stroke="#6a2a6a" stroke-width="3" fill="none"/><path d="M118 172 q10 -8 20 0 q10 -8 20 0" stroke="#6a2a6a" stroke-width="2" fill="none"/>
+${t(214, 172, "Brambles:", "#5a1a5a", 10)}${t(214, 184, "bring shears!", "#5a1a5a", 10, true)}
+<path d="M140 262 L140 220 L140 128 L140 80" stroke="#c02a2a" stroke-width="3" stroke-dasharray="6 5" fill="none"/>
+<path d="M140 236 L60 196" stroke="#5a3a1a" stroke-width="3" fill="none"/><path d="M140 236 L220 196" stroke="#5a3a1a" stroke-width="3" fill="none"/>
+<g fill="#5a6ad8"><circle cx="132" cy="200" r="3"/><circle cx="148" cy="210" r="3"/><circle cx="131" cy="222" r="3"/><circle cx="149" cy="190" r="3"/></g>
+${t(140, 250, "Bluebells: the safe way", "#2a3a9a", 10, true)}
+<g fill="#4a3a2a"><circle cx="52" cy="200" r="3"/><circle cx="60" cy="207" r="3"/><circle cx="72" cy="203" r="3"/></g>
+${t(50, 222, "Paw prints:", "#a02a2a", 10)}${t(50, 234, "WOLVES!", "#c02a2a", 11, true)}
+<path d="M200 200 q8 -6 16 0 q8 -6 16 0" stroke="#5a6a3a" stroke-width="3" fill="none"/><circle cx="214" cy="208" r="5" fill="#6a6a3a"/>
+${t(228, 222, "Dark firs:", "#a02a2a", 10)}${t(228, 234, "SINKING BOG!", "#c02a2a", 11, true)}
+<rect x="128" y="266" width="24" height="16" fill="#d8c49a"/><path d="M124 268 L140 256 L156 268Z" fill="#8a6a3a"/>
+${t(140, 294, "Granny Nettle's cottage", "#5a3a1a", 10)}
+</svg>`;
+}
+
+function locketSVG(){
+  const bell = (x, s) => `<path d="M${x - 6 * s} ${100 + 8 * s} q0 ${-14 * s} ${6 * s} ${-16 * s} q${6 * s} ${2 * s} ${6 * s} ${16 * s} z" fill="#d8a83a" stroke="#7a5a1a"/><circle cx="${x}" cy="${100 + 9 * s}" r="${1.5 * s}" fill="#7a5a1a"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 162" width="280" style="max-width:100%">
+<rect width="280" height="162" fill="#1a1420"/>
+<path d="M70 40 C40 10 4 40 30 76 L70 128 L110 76 C136 40 100 10 70 40Z" fill="#c8c8d0" stroke="#8a8a94" stroke-width="3"/>
+<path d="M70 50 C46 26 20 48 38 74 L70 114 L102 74 C120 48 94 26 70 50Z" fill="#e8d8b8"/>
+<circle cx="54" cy="70" r="7" fill="#e2c2a2"/><rect x="47" y="60" width="14" height="4" fill="#d8a83a"/><rect x="48" y="78" width="12" height="14" fill="#3a5aa8"/>
+<circle cx="86" cy="70" r="7" fill="#e2c2a2"/><rect x="80" y="60" width="12" height="4" fill="#d8a83a"/><rect x="80" y="78" width="12" height="14" fill="#a83a6a"/>
+<circle cx="70" cy="84" r="5" fill="#e2c2a2"/><rect x="66" y="78" width="8" height="2" fill="#d8a83a"/><rect x="66" y="90" width="8" height="10" fill="#e070a0"/>
+<path d="M210 40 C180 10 144 40 170 76 L210 128 L250 76 C276 40 240 10 210 40Z" fill="#c8c8d0" stroke="#8a8a94" stroke-width="3"/>
+<text x="210" y="58" font-family="Georgia,serif" font-size="12" font-style="italic" text-anchor="middle" fill="#3a3a44">Ring us home:</text>
+<g transform="translate(118 -26)">${bell(68, 1.6)}${bell(88, 0.9)}${bell(106, 1.2)}${bell(124, 0.9)}</g>
+<text x="140" y="150" font-family="Georgia,serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#f2c0d4">BIG · small · middle · small</text>
+</svg>`;
+}
+
+function bellsSVG(){
+  const bell = (x, s, c) => `<rect x="${x - 1}" y="10" width="2" height="8" fill="#5a3a1a"/><path d="M${x - 12 * s} ${18 + 26 * s} q0 ${-26 * s} ${12 * s} ${-26 * s} q${12 * s} 0 ${12 * s} ${26 * s} z" fill="${c}" stroke="#7a5a1a" stroke-width="2"/><circle cx="${x}" cy="${20 + 27 * s}" r="${3 * s}" fill="#7a5a1a"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" width="240" style="max-width:100%"><rect x="10" y="6" width="220" height="5" fill="#6a4a2a"/>${bell(50, 1.5, "#d8a83a")}${bell(122, 1.1, "#e0b84a")}${bell(188, 0.7, "#e8c85a")}</svg>`;
+}
+
+const GAME = {
+  id: "princess-sarah", title: "The Way Home", subtitle: "Princess Sarah · Part 1", difficulty: "Easy",
+  minutes: 30, hints: Infinity, clockLabel: "Dinner in", accent: "#f2a0c0", darkScenes: true, home: "princess-sarah.html",
+  sequel: { id: "princess-sarah-2", title: "The Missing Crown" },
+  lightTint: [1.25, 1.0, 0.72], lightRadius: 52, darkAmbient: 0.18,
+  intro: [
+    "Princess Sarah was out riding her pony, Clover, when a fox darted across the path. Clover bolted, and Sarah tumbled into a soft bank of ferns. Now she is all alone in the middle of the Whispering Woods.",
+    "The sun is already sinking. At the castle the King and Queen will soon sit down to dinner, and Sarah means to be there. Help her find the way home!"
+  ],
+  goal: "Get Sarah home before dinner: 30 minutes. Unlimited hints. Try combining things in your bag: click one item, then another.",
+  start: "glade",
+  startMsg: "Sarah still has her silver locket, a present from the Queen. Click it in your bag to open it.",
+  locs: { locket: "inv", stick: "hidden", apple: "glade", milk: "cottage", key: "hidden", candle: "cottage", matches: "cottage", litcandle: "hidden", map: "hidden", shears: "cellar" },
+  hasLight: () => has("litcandle"),
+  events: [
+    [150, "Far away, a hunting horn sounds. The castle guards are out looking for you, but they're riding the wrong way."],
+    [600, "A crow lands on a branch, tilts its head at you and caws: \"Kraa!\" Then it flaps off toward the castle."],
+    [1080, "Your tummy rumbles. You think of warm bread and honey cake on the castle table."],
+    [1460, "The sun touches the treetops. Back home, the cooks will be lighting the candles on the long table."],
+    [1680, "The first star twinkles in the sky. Only two minutes until the dinner bell!"]
+  ],
+  eventSfx: () => SFX.bell(0, 523),
+  loseMsg: "Far away, the castle dinner bell rings out across the woods. Sarah is still a long way from home. A search party with lanterns finds her at last, but by then dinner has gone quite cold.",
+  winTitle: "Home in time for dinner",
+  winText: () => "The King and Queen rush out into the courtyard and wrap Princess Sarah in the biggest hug in the whole kingdom. Clover gets a bucket of oats and three more apples.\n\nThen everyone hurries inside, where the long table is laid with roast chicken, warm bread and honey cake. Princess Sarah is home, safe and sound, just as the dinner bell rings.\n\nAnd Granny Nettle? She came home with her firewood to find her cellar doors flung open and her best map gone. Serves her right. And she began, very quietly, to plan her revenge...",
+  loseTitle: "Dinner has gone cold",
+  loseText: "The dinner bell rang before Sarah reached the castle. Try again, and hurry!",
+  rank: s => s >= 100 ? "Royal Adventurer" : s >= 80 ? "Brave Princess" : "Lost in the Ferns",
+
+  items: {
+    locket: { name: "Silver locket", desc: "A heart-shaped locket from the Queen.", open: "locket",
+      icon: ["............", ".....hh.....", "....h..h....", "............", "..hhh..hhh..", ".hhzzhhzzhh.", ".hzzzzzzzzh.", ".hzzzzzzzzh.", "..hzzzzzzh..", "...hzzzzh...", "....hzzh....", ".....hh....."] },
+    stick: { name: "Walking stick", desc: "A stout stick, good for reaching high things.",
+      icon: ["..........bn", ".........bn.", "........bn..", ".......bn...", "......bn....", ".....bn.....", "....bn......", "...bn.......", "..bn........", ".bn.........", "bn..........", "............"] },
+    apple: { name: "Red apple", desc: "A big, shiny red apple. Clover's favourite treat.",
+      icon: ["............", "......b.....", "......bEE...", "....xx.xx...", "...xxxxxxx..", "..xxWxxxxxx.", "..xWxxxxxxx.", "..xxxxxxxxx.", "..xxxxxxxxx.", "...xxxxxxx..", "....xx.xx...", "............"] },
+    milk: { name: "Jug of milk", desc: "A little jug of creamy milk.",
+      icon: ["............", "...gggggg...", "...gWWWWg...", "..gWWWWWWg..", "..gWWWWWWgg.", "..gWWWWWWg.g", "..gWWWWWWg.g", "..gWWWWWWgg.", "..gWWWWWWg..", "...gggggg...", "............", "............"] },
+    key: { name: "Brass key", desc: "A small brass key, found under the cat.",
+      icon: ["............", "............", "..ooo.......", ".o...o......", ".o...oooooooo", ".o...o...o.o", "..ooo....o.o", "............", "............", "............", "............", "............"] },
+    candle: { name: "Candle", desc: "A stubby white candle. It isn't lit.",
+      icon: ["............", "......k.....", "......k.....", ".....WW.....", ".....WW.....", ".....WW.....", ".....WW.....", ".....WW.....", ".....WW.....", "...hhhhhh...", "....hhhh....", "............"] },
+    matches: { name: "Box of matches", desc: "A little box of matches from the mantel.",
+      icon: ["............", "............", "............", "..rc........", "..rc.rc.....", "..rc.rc.rc..", "..bbbbbbbb..", "..byyyyyyb..", "..byyyyyyb..", "..bbbbbbbb..", "............", "............"] },
+    litcandle: { name: "Lit candle", desc: "A candle with a warm, bright flame.",
+      icon: ["......Y.....", ".....yYy....", ".....yYy....", "......k.....", ".....WW.....", ".....WW.....", ".....WW.....", ".....WW.....", ".....WW.....", "...hhhhhh...", "....hhhh....", "............"] },
+    map: { name: "Map of the woods", desc: "Granny Nettle's map of the Whispering Woods.", open: "map",
+      icon: ["............", ".cccccccccc.", ".cbccccccsc.", ".ccbccccssc.", ".cccbxcsscc.", ".ccccbxsccc.", ".cccccbxccc.", ".ccEEccxccc.", ".cEEEccxccc.", ".cccccccccc.", "............", "............"] },
+    shears: { name: "Garden shears", desc: "Big, sharp garden shears. They could cut through almost anything prickly.",
+      icon: ["h..........h", ".h........h.", "..h......h..", "...h....h...", "....h..h....", ".....hh.....", ".....hh.....", "....r..r....", "...r....r...", "..r......r..", "..rr....rr..", "............"] }
+  },
+
+  env: {
+    glade: { wind: .15 }, yard: { wind: .15 }, cottage: { low: .05, muffle: 1500 },
+    cellar: { low: .08, drone: .02, muffle: 1200 }, trails: { wind: .2 }, brambles: { wind: .18 }, river: { hiss: .08, wind: .1 }, castle: { wind: .12 }
+  },
+  ambience: [
+    { every: [8, 16], scenes: ["glade", "yard", "brambles", "river"], play: () => { const f = 2200 + Math.random() * 800; tone(f, .08, { vol: .03, to: f * 1.3 }); tone(f * 1.2, .1, { vol: .03, at: .14, to: f * .9 }); tone(f, .07, { vol: .025, at: .3, to: f * 1.4 }); } },
+    { every: [14, 28], scenes: "outdoor", play: () => SFX.rustle() },
+    { every: [30, 55], scenes: ["trails"], play: () => SFX.owl() },
+    { every: [12, 22], scenes: ["cottage"], play: () => SFX.creak() },
+    { every: [7, 13], scenes: ["cellar"], play: () => SFX.drip() }
+  ],
+
+  combine(a, b){
+    const pair = (x, y) => (a === x && b === y) || (a === y && b === x);
+    if (pair("candle", "matches")){ consume("candle"); consume("matches"); give("litcandle"); award("litcandle", 5); SFX.match(); msg("You strike a match. Fsst! The candle wick catches, and a warm little flame lights up your hands. Now you can see in the dark."); return true; }
+    return false;
+  },
+
+  scenes: {
+    glade: {
+      name: "Fern Hollow", outdoor: true,
+      enter: () => "Fern Hollow: a sunny clearing ringed by tall trees. Far off, a thin curl of chimney smoke rises above the woods." + (F().leaves ? "" : " A big pile of autumn leaves lies by the ferns.") + (at("apple") ? " An apple tree stands at the edge of the clearing." : ""),
+      draw(){
+        sky(52);
+        for (let k = 0; k < 9; k++) leafy(k * 20 + 4, 30 + hash(k, 2) * 8, .7 + hash(k, 4) * .3, k % 2 ? "#2a6428" : "#2e6a2a");
+        r(76, 42, 4, 8, "#6a4a3a"); for (let i = 0; i < 4; i++){ const ph = (T * 4 + i * 6) % 24; circle(78 + Math.sin(T + i) * 2, 40 - ph, 2 + ph / 10, "rgba(230,230,230,0.45)"); }
+        grass(52);
+        span(52, 106, y => 74 - (y - 52) * .35, y => 86 + (y - 52) * .35, "#a68a5a"); noise(54, 52, 52, 54, "#8a7048", .2, 5);
+        r(116, 40, 8, 58, "#5a3a22"); circle(120, 30, 22, "#2e7a2a"); circle(106, 38, 12, "#358a30"); circle(134, 36, 12, "#2a6e26");
+        if (at("apple")) [[112, 28], [126, 22], [131, 39], [114, 43], [122, 34]].forEach(([x, y]) => { circle(x, y, 2, "#e02a2a"); r(x - 1, y - 1, 1, 1, "#ff9a9a"); });
+        if (!F().leaves){ circle(24, 88, 12, "#b0602a"); r(12, 88, 25, 6, "#b0602a"); noise(12, 76, 26, 18, "#e0902a", .35, 11); noise(12, 76, 26, 18, "#8a3a1a", .2, 12); }
+        else noise(6, 84, 40, 14, "#c0702a", .15, 13);
+        for (let i = 0; i < 6; i++) line(146 + i * 2, 100, 140 + i * 4, 84 - i, "#2a7a2a", 1);
+        flowers(10, 40, 60, 30, 40, "#f0e060", 4); flowers(8, 96, 70, 20, 30, "#f070a0", 6);
+        [[70, 96], [80, 99], [90, 95]].forEach(([x, y]) => { r(x, y, 4, 1, "#5a4028"); r(x, y - 3, 1, 3, "#5a4028"); r(x + 3, y - 3, 1, 3, "#5a4028"); });
+        r(0, 106, W, 14, "#2e5a24");
+      },
+      hot: () => [
+        !F().leaves && { r: [8, 74, 32, 22], label: "Pile of autumn leaves", click: () => { F().leaves = true; take("stick", "You rummage through the crunchy leaves... and find a stout walking stick hidden underneath. Just right for a princess! Good for reaching high things.", 5); } },
+        { r: [96, 8, 50, 42], label: "Apple tree", click: () => at("apple") ? msg("Shiny red apples hang high above your head, just out of reach. If only you had something long to knock one down.") : msg("You already have the best apple. The rest are much too high."),
+          use: id => { if (id !== "stick" || !at("apple")) return false; SFX.thump(); take("apple", "You swing the walking stick... thwack! A big red apple drops right into your hands. Clover LOVES apples.", 5); return true; } },
+        { r: [66, 42, 28, 42], label: "Path toward the chimney smoke", nav: true, click: () => go("yard") },
+        { r: [64, 90, 34, 12], label: "Hoofprints", click: () => msg("Clover's hoofprints! They gallop off past the chimney smoke, deeper into the woods. She must be so frightened.") },
+        { r: [0, 0, W, 24], label: "Sky", click: () => msg(eve() < .5 ? "The sun is still up, but it's sinking." : "The sky is turning orange and pink. Dinner time is coming!") }
+      ]
+    },
+
+    yard: {
+      name: "The Crooked Cottage", outdoor: true,
+      enter: () => "A crooked little cottage with a thatched roof and smoke puffing from the chimney." + (F().trapped ? " Granny Nettle is still out gathering firewood. Beyond the cottage, a path leads into the deep woods." : " A little old woman in a purple shawl stands by the door, smiling a big smile."),
+      draw(){
+        sky(44);
+        for (let k = 0; k < 8; k++) leafy(k * 22 + 2, 26 + hash(k, 8) * 8, .7, "#2a6428");
+        grass(48);
+        span(20, 46, y => 72 - (y - 20) * 1.75, y => 72 + (y - 20) * 1.75, "#8a6a3a"); noise(26, 20, 92, 26, "#a6844a", .25, 17);
+        r(92, 12, 8, 16, "#7a5a4a"); for (let i = 0; i < 4; i++){ const ph = (T * 5 + i * 6) % 24; circle(96 + Math.sin(T + i) * 2, 10 - ph * .4, 2 + ph / 8, "rgba(230,230,230,0.45)"); }
+        r(34, 46, 76, 46, "#d8c49a"); [34, 60, 84, 108].forEach(x => r(x, 46, 2, 46, "#6a4a2a")); r(34, 66, 76, 2, "#6a4a2a");
+        r(42, 54, 16, 12, "#f0d890"); r(49, 54, 2, 12, "#6a4a2a"); r(42, 59, 16, 2, "#6a4a2a");
+        r(64, 60, 16, 32, "#5a3a22"); r(66, 62, 12, 28, "#6a4428"); r(76, 76, 2, 2, "#d8a83a");
+        if (!F().trapped) granny(84, 60);
+        span(84, 92, y => 14 + (y - 84) * 0, y => 34 - (y - 84) * .6, "#6a4a2a"); r(14, 84, 1, 8, "#3a2a1a"); r(24, 85, 1, 7, "#3a2a1a");
+        [[40, 96], [52, 98], [100, 97]].forEach(([x, y]) => { circle(x, y, 4, "#5aa84a"); circle(x, y, 2, "#8ad070"); });
+        for (let k = 0; k < 3; k++) darkfir(126 + k * 12, 30 + k * 3, 1.2);
+        span(56, 106, y => 140 - (y - 56) * .25, y => 150 + (y - 56) * .2, "#8a7048");
+        r(0, 106, W, 14, "#2e5a24");
+      },
+      hot: () => [
+        !F().trapped && { r: [82, 58, 14, 36], label: "Old woman", click: () => msg("The old woman peers at you with bright, beady eyes. \"Oh, you poor lamb! Lost in the woods? I'm Granny Nettle. Come in, come in, there's stew on the fire.\"") },
+        { r: [62, 58, 20, 36], label: "Cottage door", nav: !F().trapped, click: () => F().trapped ? msg("Locked tight. And Sarah has NO wish to go back in there!") : go("cottage") },
+        F().escaped ? { r: [10, 80, 28, 14], label: "Cellar doors", nav: true, click: () => go("cellar") }
+          : { r: [10, 80, 28, 14], label: "Slanted wooden doors", click: () => msg("Two slanted wooden doors in the ground, bolted shut from the inside. A cellar, maybe.") },
+        { r: [40, 52, 20, 16], label: "Window", click: () => msg(F().trapped ? "Through the window you can see the cold fireplace and the rocking chair." : "A warm yellow glow shines through the little window. It looks cosy inside.") },
+        { r: [120, 40, 40, 64], label: "Into the deep woods", nav: true, click: () => go("trails") },
+        back("Back to Fern Hollow", "glade")
+      ]
+    },
+
+    cottage: {
+      name: "Inside the Cottage",
+      enter: () => !F().trapped
+        ? "Inside it's warm and smells of turnips. Then... CLICK! Granny Nettle pulls the door shut behind you and turns a big iron key.\n\n\"Ha! A real princess! You'll scrub my floors and stir my stews forever, dearie,\" she cackles through the keyhole. \"I'm off to gather firewood. Don't go anywhere!\"\n\nSarah is locked in. She'll have to find another way out."
+        : "Granny Nettle's cottage: a cold fireplace, a rocking chair, a table and a tall cupboard. The front door is locked." + (F().catFed ? "" : " A big black cat snoozes on the rocking chair."),
+      onEnter(){ if (!F().trapped){ F().trapped = true; SFX.clunk(); [0, .18, .36].forEach(at => tone(520, .14, { type: "triangle", vol: .05, at, to: 440 })); } },
+      draw(){
+        r(0, 0, W, 92, "#7a5a3a"); for (let x = 0; x < W; x += 10) r(x, 0, 1, 92, "#6a4a2e"); r(0, 0, W, 6, "#4a3020");
+        r(0, 92, W, 28, "#5a4028"); for (let y = 96; y < H; y += 6) r(0, y, W, 1, "#4a3420");
+        r(4, 44, 34, 48, "#7a7068"); r(10, 58, 22, 34, "#1a1210"); noise(10, 80, 22, 12, "#5a5a5a", .5, 3); r(0, 40, 42, 4, "#5a3a22");
+        r(18, 60, 2, 8, "#2a2a2a"); r(14, 68, 10, 8, "#2a2a2a"); r(15, 67, 8, 1, "#c8a85a");
+        if (at("matches")){ r(26, 34, 8, 6, "#a83a2a"); r(27, 35, 6, 2, "#f0d040"); }
+        r(46, 20, 20, 18, "#a8d0e8"); for (let x = 48; x < 66; x += 4) r(x, 20, 1, 18, "#3a3a3a"); r(46, 20, 20, 1, "#4a3020"); r(46, 37, 20, 1, "#4a3020");
+        r(72, 40, 18, 52, "#4a2e1a"); r(74, 42, 14, 48, "#5a3a22"); r(86, 64, 2, 3, "#8a8a8a");
+        r(42, 62, 2, 28, "#4a2e1a"); r(62, 62, 2, 28, "#4a2e1a"); r(42, 74, 22, 4, "#5a3a22"); line(40, 92, 66, 92, "#4a2e1a", 2); r(44, 70, 18, 4, "#a83a5a");
+        if (!F().catFed) cat(44, 58); else { r(112, 100, 10, 2, "#e8e8e8"); cat(108, 88); }
+        if (F().catFed && at("key")){ r(50, 70, 5, 2, "#e0b040"); r(54, 69, 2, 4, "#e0b040"); }
+        r(94, 64, 36, 4, "#6a4428"); r(96, 68, 3, 24, "#4a2e1a"); r(125, 68, 3, 24, "#4a2e1a");
+        if (at("milk")){ r(104, 56, 8, 8, "#f0f0f0"); r(112, 58, 2, 4, "#c8c8c8"); r(104, 55, 8, 1, "#c8c8c8"); }
+        r(116, 58, 8, 6, "#8a5a3a"); r(117, 57, 6, 1, "#c8a85a");
+        r(132, 26, 24, 66, "#5a3a22"); r(134, 28, 9, 62, "#6a4428"); r(145, 28, 9, 62, "#6a4428"); r(141, 56, 2, 4, "#d8a83a"); r(145, 56, 2, 4, "#d8a83a");
+        if (!F().rugMoved){ ctx.fillStyle = "#a84a4a"; ctx.beginPath(); ctx.ellipse(84, 101, 28, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "#e0c060"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(84, 101, 20, 4, 0, 0, Math.PI * 2); ctx.stroke(); }
+        else {
+          r(68, 96, 32, 10, F().trapOpen ? "#0a0604" : "#6a4428");
+          if (!F().trapOpen){ r(68, 100, 32, 1, "#4a2e1a"); r(82, 99, 4, 4, "#8a8a8a"); }
+          ctx.fillStyle = "#a84a4a"; ctx.beginPath(); ctx.ellipse(36, 104, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      },
+      hot: () => [
+        F().catFed && at("key") && { r: [46, 66, 14, 8], label: "Something shiny on the cushion", click: () => take("key", "Now that the cat has moved, you can see what she was guarding: a small brass key! You slip it into your pocket.", 5) },
+        !F().catFed && { r: [42, 56, 24, 20], label: "Sleeping cat", click: () => { tone(700, .5, { type: "triangle", vol: .05, to: 380, attack: .05 }); msg("A big black cat is curled up on the rocking-chair cushion. When you reach toward her, she opens one yellow eye and hisses. Something shiny glints under her tail!"); },
+          use: id => { if (id !== "milk") return false; consume("milk"); F().catFed = true; G.loc.key = "cottage"; award("cat", 10); tone(600, .6, { type: "triangle", vol: .05, to: 820, attack: .05 }); msg("You pour the milk into a saucer on the floor. The cat's ears prick up. She stretches, hops off the chair, and laps up the milk with a happy purr.\n\nAnd there on the cushion, where she was sleeping, is something shiny!"); return true; } },
+        F().catFed && { r: [106, 86, 22, 18], label: "Cat", click: () => msg("The cat is lapping milk from the saucer. She purrs at you. Friends now!") },
+        { r: [40, 56, 26, 36], label: "Rocking chair", click: () => msg("An old rocking chair with a red cushion.") },
+        at("milk") && { r: [102, 52, 14, 14], label: "Jug of milk", click: () => take("milk", "A little jug of creamy milk. You know someone who loves milk...") },
+        { r: [94, 56, 36, 34], label: "Table", click: () => msg("A scrubbed wooden table with a bread box. Inside: one crust, hard as a rock.") },
+        { r: [130, 24, 28, 68], label: "Cupboard", click: () => { SFX.creak(); if (at("candle")) take("candle", "You open the cupboard. Pots, pans, a jar of pickled turnips... and a stubby white candle. You take it. Now, what could light it?"); else msg("Pots, pans and pickled turnips. Nothing else useful."); } },
+        at("matches") && { r: [24, 30, 12, 10], label: "Tin on the mantel", click: () => take("matches", "A little red tin on the mantelpiece. Inside is a box of matches!") },
+        { r: [2, 42, 38, 50], label: "Fireplace", click: () => msg("The fire has gone out: only cold grey ashes. A pot of turnip stew hangs over them. At least it's turnips, and not princesses!"),
+          use: id => { if (id !== "candle") return false; msg("The ashes are stone cold. You'll need something else to light the candle."); return true; } },
+        { r: [70, 38, 22, 54], label: "Front door", click: () => { SFX.denied(); msg("Locked! Granny took the big iron key with her. You rattle the handle, but it won't budge."); } },
+        { r: [44, 18, 24, 22], label: "Window", click: () => msg("Iron bars on the window. Through them you can see Granny hobbling off into the trees with her basket. The gaps are much too narrow to squeeze through.") },
+        !F().rugMoved && { r: [54, 94, 60, 14], label: "Round rag rug", click: () => { F().rugMoved = true; SFX.rustle(); msg("You drag the rug aside. Underneath is a wooden trapdoor, locked with a little brass padlock!"); } },
+        F().rugMoved && !F().trapOpen && { r: [66, 94, 36, 14], label: "Locked trapdoor", click: () => msg("A trapdoor in the floor, locked with a small brass padlock. It must lead down to a cellar."),
+          use: id => { if (id !== "key") return false; consume("key"); F().trapOpen = true; award("trapdoor", 10); SFX.unlock(); SFX.creak(); msg("The brass key fits! Click. You heave the trapdoor open. Wooden steps lead down into pitch-black darkness."); return true; } },
+        F().trapOpen && { r: [66, 94, 36, 14], label: "Down the trapdoor to the cellar", nav: true, click: () => go("cellar") }
+      ]
+    },
+
+    cellar: {
+      name: "Granny's Cellar", dark: true,
+      darkMsg: () => "The steps go down into pitch-black darkness. You'll need a light." + (has("candle") ? " That candle would do, if only you could light it." : ""),
+      enter: () => "A cool, earthy cellar. Jars line a shelf on the wall, and a painted wooden chest sits on the floor. A ladder leads up to a pair of slanted doors." + (at("shears") ? " Something hangs from a hook near the ceiling." : ""),
+      draw(){
+        r(0, 0, W, 92, "#3a3028"); for (let y = 0; y < 92; y += 8) for (let x = ((y / 8) & 1) * 8; x < W; x += 16) r(x, y, 15, 7, "#443a30");
+        r(0, 92, W, 28, "#2a221c"); noise(0, 92, W, 28, "#3a3028", .2, 5);
+        r(34, 36, 58, 3, "#6a4a2a"); r(34, 39, 2, 6, "#4a2e1a"); r(90, 39, 2, 6, "#4a2e1a");
+        JARS.forEach(([k, n], i) => { const x = 37 + i * 14, c = { acorn: "#a87a3a", mushroom: "#d84a3a", berry: "#a02a6a", leaf: "#4aa83a" }[k];
+          r(x, 22, 10, 14, "#7a9a9a"); r(x + 1, 26, 8, 9, c); r(x + 1, 20, 8, 2, "#8a5a2a"); r(x + 2, 29, 6, 4, "#f0e4c0"); for (let d = 0; d < n; d++) r(x + 2 + d * 1.6, 30.5, 1, 1, "#2a1d10"); });
+        r(60, 72, 38, 22, "#7a4a2a"); r(60, 70, 38, 4, "#8a5a32"); flowers(5, 63, 76, 30, 4, "#f0a0c0", 2);
+        if (!F().chestOpen) for (let i = 0; i < 4; i++) r(65 + i * 8, 84, 5, 5, "#d8a83a"); else { r(60, 64, 38, 6, "#8a5a32"); r(62, 72, 34, 4, "#1a120c"); }
+        r(116, 10, 2, 84, "#6a4a2a"); r(130, 10, 2, 84, "#6a4a2a"); for (let y = 16; y < 92; y += 10) r(116, y, 16, 2, "#6a4a2a");
+        r(108, 0, 32, 8, F().escaped ? "#c8a86a" : "#4a2e1a"); if (!F().escaped) r(120, 6, 8, 2, "#8a8a8a");
+        r(146, 10, 4, 2, "#8a8a8a");
+        if (at("shears")){ line(146, 12, 141, 26, "#c8c8d0", 1); line(150, 12, 155, 26, "#c8c8d0", 1); r(144, 12, 8, 3, "#a83a2a"); }
+        for (let s = 0; s < 5; s++) r(4 + s * 5, 4 + s * 12, 12, 3, "#5a3a22");
+      },
+      hot: () => [
+        { r: [32, 16, 62, 22], label: "Shelf of jars", click: () => openPanel("jars") },
+        F().chestOpen ? { r: [58, 62, 42, 34], label: "Open chest", click: () => msg("The chest is empty now. You have Granny's map.") }
+          : { r: [58, 66, 42, 30], label: "Painted chest", click: () => openPanel("chest") },
+        at("shears") && { r: [138, 8, 20, 22], label: "Something on a high hook", click: () => msg("Garden shears, hanging on a hook way up near the ceiling. Too high to reach, even on tiptoe. Something long might knock them down."),
+          use: id => { if (id !== "stick") return false; SFX.clank(); take("shears", "You reach up with the walking stick and nudge the shears off their hook. Clang! You catch them. Big, sharp garden shears: they'll cut through anything prickly.", 5); return true; } },
+        { r: [106, 0, 30, 92], label: "Ladder up to the cellar doors", nav: true, click: () => {
+            const first = !F().escaped; F().escaped = true; go("yard");
+            if (first){ SFX.creak(); addMsg("You climb the ladder, slide back the bolt and push the cellar doors open. Fresh air! Sarah has escaped from Granny Nettle's cottage!"); }
+          } },
+        back("Up the steps to the cottage", "cottage")
+      ]
+    },
+
+    trails: {
+      name: "Where the Trails Meet", outdoor: true,
+      canEnter: () => has("map") ? null : "The woods beyond the cottage are thick and dark, and every path looks the same. Without a map, you'd be lost in no time.",
+      enter: () => "Deep in the woods, the path splits into three trails. One is dotted with paw prints. One is lined with bluebells. One winds off between dark fir trees. Check the map to see which way is safe!",
+      draw(){
+        sky(28);
+        r(0, 22, W, 40, "#1e3a22"); for (let k = 0; k < 11; k++) leafy(k * 16, 18 + hash(k, 9) * 6, .6, "#244a26");
+        grass(56); noise(0, 56, W, 50, "#2a5a24", .3, 21);
+        r(0, 30, 52, 50, "#14261a"); for (let k = 0; k < 3; k++) leafy(8 + k * 16, 30, .7, "#1a3420");
+        if (Math.sin(T * 1.3) > -0.7){ r(14, 58, 2, 1, "#f0d040"); r(18, 58, 2, 1, "#f0d040"); } if (Math.sin(T * 1.1 + 2) > -0.6){ r(30, 52, 2, 1, "#f0d040"); r(34, 52, 2, 1, "#f0d040"); }
+        span(60, 106, y => 26 + (y - 60) * .8, y => 38 + (y - 60) * 1.0, "#7a6040");
+        [[40, 70], [50, 80], [58, 92]].forEach(([x, y]) => { r(x, y, 3, 2, "#3a2a1a"); r(x - 1, y - 2, 1, 1, "#3a2a1a"); r(x + 1, y - 2, 1, 1, "#3a2a1a"); r(x + 3, y - 2, 1, 1, "#3a2a1a"); });
+        span(48, 106, y => 76 - (y - 48) * .2, y => 86 + (y - 48) * .2, "#a68a5a");
+        flowers(16, 64, 50, 10, 54, "#6a7ae8", 31); flowers(16, 88, 50, 10, 54, "#6a7ae8", 37); dither(72, 40, 16, 20, "rgba(255,240,180,0.25)");
+        r(108, 30, 52, 44, "#2a3226"); for (let k = 0; k < 4; k++) darkfir(116 + k * 12, 28 + k * 2, 1.3);
+        span(60, 106, y => 122 - (y - 60) * 1.0, y => 134 - (y - 60) * .8, "#4a4a2a");
+        ctx.fillStyle = "#3a3a1e"; ctx.beginPath(); ctx.ellipse(130, 76, 18, 6, 0, 0, Math.PI * 2); ctx.fill();
+        const b = (T * 1.5) % 1; circle(126, 76 - b * 2, 1 + b, "#5a5a3a"); circle(136, 75, 1, "#5a5a3a");
+        r(0, 106, W, 14, "#1e3a1a");
+      },
+      hot: () => [
+        { r: [0, 36, 54, 66], label: "Trail with paw prints", click: () => { SFX.wolf(); msg("You take a few steps down the left-hand trail... and two pairs of yellow eyes blink at you from the shadows. A low growl. WOLVES! You back away slowly, then hurry back to the fork. The map warned about this trail!"); } },
+        { r: [106, 36, 54, 66], label: "Trail of the dark firs", click: () => { burst(.6, { type: "lowpass", f: 300, vol: .3, brown: true }); msg("Squelch! Your boot sinks into thick, sucking mud. It's the Sinking Bog! You pull your foot free just in time and scramble back to the fork. That was close!"); } },
+        { r: [58, 36, 44, 68], label: "Bluebell trail", nav: true, click: () => { award("trail", 10); go("brambles"); } },
+        back("Back to the cottage", "yard")
+      ]
+    },
+
+    brambles: {
+      name: "The Bramble Thicket", outdoor: true,
+      enter: () => "The bluebell trail winds on through the trees." + (F().cut ? " You've cut a path through the brambles. Beyond, you can hear rushing water." : " Then it stops: a huge wall of thorny brambles blocks the way!") + " Bees buzz around a hive in an old tree.",
+      draw(){
+        sky(30);
+        for (let k = 0; k < 9; k++) leafy(k * 20, 24 + hash(k, 12) * 6, .65, "#2a6428");
+        grass(60); span(60, 106, y => 72 - (y - 60) * .3, y => 88 + (y - 60) * .3, "#a68a5a"); flowers(20, 40, 70, 80, 30, "#6a7ae8", 41);
+        r(20, 40, 120, 54, "#2a3a1e"); noise(20, 40, 120, 54, "#4a2a4a", .35, 44); noise(20, 40, 120, 54, "#3a5a2a", .25, 45);
+        for (let i = 0; i < 40; i++){ const x = 22 + hash(i, 1) * 116, y = 42 + hash(1, i) * 50; r(x, y, 1, 1, "#d8c8a8"); }
+        for (let i = 0; i < 14; i++){ const x = 24 + hash(i, 7) * 110, y = 44 + hash(7, i) * 44; r(x, y, 2, 2, "#2a1030"); }
+        if (F().cut){ r(64, 46, 32, 48, "#3a6a2e"); span(46, 94, y => 70 + Math.sin(y) * 2, y => 90 + Math.cos(y) * 2, "#a68a5a"); noise(56, 88, 48, 8, "#2a3a1e", .4, 49); }
+        r(140, 16, 8, 74, "#5a3a22"); circle(134, 26, 6, "#d8a83a"); r(130, 24, 8, 1, "#8a6a1a"); r(130, 28, 8, 1, "#8a6a1a"); r(133, 30, 2, 2, "#2a1a10");
+        for (let i = 0; i < 5; i++) r(134 + Math.sin(T * 6 + i * 2) * 8, 24 + Math.cos(T * 5 + i) * 6, 1, 1, "#1a1a1a");
+        r(0, 106, W, 14, "#2e5a24");
+      },
+      hot: () => [
+        { r: [124, 14, 26, 24], label: "Beehive", click: () => { tone(230, .9, { type: "sawtooth", vol: .02, to: 250 }); msg("A beehive, humming with busy bees. Best not to poke that!"); },
+          use: id => { tone(230, .9, { type: "sawtooth", vol: .02, to: 250 }); msg("Absolutely not! Leave the bees in peace."); return true; } },
+        F().cut ? { r: [62, 44, 36, 50], label: "Through the brambles to the river", nav: true, click: () => go("river") }
+          : { r: [20, 40, 120, 54], label: "Bramble thicket", click: () => { SFX.fail(); msg("Ouch! The brambles are taller than you and covered in sharp thorns. There's no way to push through. You'd need something to cut a path."); },
+            use: id => { if (id !== "shears") return false; F().cut = true; award("cut", 5); [0, .25, .5, .75].forEach(at => burst(.05, { type: "highpass", f: 4000, vol: .3, at })); msg("Snip! Snip! Snip! You cut and cut with Granny's garden shears until there's a gap just wide enough for a princess. Beyond the brambles, you can hear rushing water."); return true; } },
+        back("Back to the three trails", "trails")
+      ]
+    },
+
+    river: {
+      name: "Silverbrook River", outdoor: true,
+      enter: () => "A wide, rushing river. On the far bank, over the treetops, you can see the castle towers! The old bridge has fallen down." + (F().clover ? " Clover stands beside you, calm now and ready to go." : " And there, on the riverbank... Clover! Your pony is trembling and wild-eyed."),
+      draw(){
+        sky(34);
+        r(96, 10, 34, 24, "#9a9aa4"); r(92, 4, 8, 30, "#9a9aa4"); r(126, 4, 8, 30, "#9a9aa4"); r(92, 2, 8, 2, "#7a7a84"); r(126, 2, 8, 2, "#7a7a84");
+        r(95, 0, 1, 4, "#5a3a1a"); r(96, 0, 4, 3, "#d83a6a"); r(108, 18, 3, 4, "#f0d890"); r(118, 18, 3, 4, "#f0d890");
+        for (let k = 0; k < 10; k++) leafy(k * 17, 32 + hash(k, 14) * 4, .55, "#2a6428");
+        r(0, 44, W, 14, "#3e7a32");
+        r(0, 56, W, 28, "#3a78b0"); for (let y = 58; y < 84; y += 4){ const o = (T * 14 + y * 5) % 16; for (let i = -16; i < W; i += 16) r(i + o, y, 5, 1, "#6aa8d8"); }
+        ctx.strokeStyle = "#1a4a7a"; ctx.lineWidth = 1; for (let k = 0; k < 3; k++){ ctx.beginPath(); ctx.ellipse(64, 70, 6 + k * 5, 2 + k * 2, T * 2, 0, Math.PI * 1.6); ctx.stroke(); }
+        [[96, 60], [102, 66], [97, 72], [104, 78]].forEach(([x, y]) => { r(x, y, 7, 3, "#f0f0f0"); r(x, y + 3, 7, 1, "#a8b8c8"); });
+        r(4, 52, 10, 6, "#6a4a2a"); r(36, 52, 10, 6, "#6a4a2a"); line(14, 54, 22, 70, "#6a4a2a", 2); line(36, 54, 30, 68, "#6a4a2a", 2);
+        grass(84);
+        if (!F().crossed) pony(124 + (F().clover ? 0 : Math.sin(T * 2) * 2), 74);
+        r(0, 106, W, 14, "#2e5a24");
+      },
+      hot: () => [
+        { r: [116, 70, 40, 34], label: "Clover", click: () => F().clover ? msg("Clover nuzzles your hand. She's ready to carry you home across the white stones.") : (tone(900, .7, { type: "sawtooth", vol: .025, to: 500 }), msg("Clover! When you reach for her bridle, she tosses her head and backs away. She's still too scared. Maybe a treat would help her calm down?")),
+          use: id => { if (id !== "apple" || F().clover) return false; consume("apple"); F().clover = true; award("clover", 10); tone(700, .9, { type: "sawtooth", vol: .025, to: 520 }); msg("You hold out the red apple. Clover's ears swivel forward. She sniffs it, then crunches it up in two big bites and presses her nose into your shoulder. She's calm again! You climb into the saddle."); return true; } },
+        { r: [90, 56, 24, 28], label: "White stones in the shallows", nav: F().clover, click: () => {
+            if (!F().clover) return msg("The map says to cross at the white stones, where the river is shallow. But the water is fast and cold, and the stones are slippery. You'd be much safer on horseback.");
+            F().crossed = true; SFX.wave(); go("castle"); addMsg("Clover splashes carefully across, from white stone to white stone, and scrambles up the far bank. Then off she trots toward the towers!");
+          } },
+        { r: [44, 56, 44, 28], label: "Deep, swirling water", click: () => msg("The water here is dark and deep, and it swirls round and round. Far too dangerous to cross!") },
+        { r: [2, 48, 46, 30], label: "Broken bridge", click: () => msg("The old wooden bridge has collapsed. Only a few planks dangle into the rushing water.") },
+        back("Back through the brambles", "brambles")
+      ]
+    },
+
+    castle: {
+      name: "The Castle Gate", outdoor: true,
+      enter: () => "Home! Golden light glows in every castle window. But the drawbridge is pulled up for the night, and the moat is wide and deep. By the moat stands a little wooden frame with three bells: big, middle and small.",
+      draw(){
+        sky(70);
+        r(18, 22, 124, 60, "#8a8a94"); noise(18, 22, 124, 60, "#7a7a84", .3, 51);
+        for (let x = 18; x < 142; x += 8) r(x, 18, 5, 4, "#8a8a94");
+        r(10, 8, 22, 74, "#9a9aa4"); r(128, 8, 22, 74, "#9a9aa4"); span(0, 8, y => 21 - y * 1.4, y => 21 + y * 1.4, "#5a4a8a"); span(0, 8, y => 139 - y * 1.4, y => 139 + y * 1.4, "#5a4a8a");
+        [[18, 30], [136, 30], [40, 36], [116, 36], [18, 52], [136, 52]].forEach(([x, y]) => r(x, y, 5, 7, Math.sin(T * 3 + x) > -0.8 ? "#f8d870" : "#e0b850"));
+        r(62, 30, 36, 52, "#9a9aa4"); r(70, 46, 20, 36, "#1a1210");
+        if (!F().bells) r(70, 46, 20, 36, "#6a4428"); for (let x = 72; x < 90; x += 4) r(x, 46, 1, 36, F().bells ? "#3a2a1a" : "#4a2e1a");
+        r(78, 26, 1, 6, "#5a3a1a"); r(79, 26, 6, 4, "#d83a6a");
+        r(0, 82, W, 12, "#2a5a8a"); for (let i = 0; i < W; i += 12) r(i + (T * 6) % 12, 86, 4, 1, "#5a8ab8");
+        if (F().bells){ r(68, 80, 24, 14, "#6a4428"); for (let x = 70; x < 92; x += 4) r(x, 80, 1, 14, "#4a2e1a"); }
+        grass(94);
+        r(4, 54, 3, 40, "#6a4a2a"); r(44, 54, 3, 40, "#6a4a2a"); r(4, 52, 43, 3, "#6a4a2a");
+        [[14, 7], [28, 5], [39, 3.5]].forEach(([x, s]) => { r(x, 55, 1, 3, "#3a2a1a"); span(58, 58 + s * 2, y => x - (y - 58) * .45 - 1, y => x + (y - 58) * .45 + 2, "#d8a83a"); r(x - 1, 58, 1, s * 2, "#f0d070"); r(x, 58 + s * 2, 1, 2, "#7a5a1a"); });
+        pony(126, 84);
+        r(0, 106, W, 14, "#2e5a24");
+      },
+      hot: () => [
+        { r: [4, 50, 42, 44], label: "Three bells", click: () => openPanel("bells") },
+        { r: [60, 28, 40, 56], label: "Raised drawbridge", click: () => msg("The drawbridge is up. You shout and wave, but the guards are far away inside, probably sniffing the dinner. Those bells must be how visitors ask to be let in.") },
+        { r: [120, 80, 36, 26], label: "Clover", click: () => msg("Clover snorts and paws the ground. She's ready for her supper too.") },
+        { r: [46, 82, 70, 12], label: "Moat", click: () => msg("Deep, dark water. Much too wide to jump and much too cold to swim.") },
+        back("Back to the river", "river")
+      ]
+    }
+  },
+
+  panels: {
+    locket: { kind: "info", title: "Your silver locket", html: () => locketSVG(),
+      note: "Inside: a tiny picture of the King, the Queen and you. The Queen once said, \"If you're ever lost, ring our family tune at the castle gate.\"" },
+    map: { kind: "info", title: "Map of the Whispering Woods", html: () => mapSVG(),
+      note: "Granny Nettle's map. The red dotted line shows the safe way from her cottage to the castle." },
+    jars: { kind: "info", title: "Granny's shelf of jars", html: () => jarsSVG(),
+      note: "Each jar has a number on its label. They aren't in order on the shelf." },
+    chest: { kind: "dial", title: "The painted chest", count: 4, symbols: WHEEL, answer: [WHEEL[1], WHEEL[2], WHEEL[3], WHEEL[0]],
+      above: `<div class="pnote" style="color:var(--ink)">Four picture wheels on the front of the chest. Painted on the lid: "My jars, in number order: one, two, three, four."</div>`,
+      note: "Click the arrows to turn each wheel.",
+      solved: () => F().chestOpen,
+      onSolve: () => { F().chestOpen = true; give("map"); award("chest", 15); SFX.creak(); msg("Mushrooms, berries, mint leaves, acorns: the jars in number order! Click! The lid pops open. Inside is a folded paper: a map of the Whispering Woods! It shows the safe way to the castle. Click it in your bag to read it."); } },
+    bells: { kind: "seq", title: "The three bells", length: 4,
+      above: `<div style="text-align:center">${bellsSVG()}</div><div class="pnote" style="color:var(--ink)">Ring the family's tune, and the guards will know it's you.</div>`,
+      buttons: [
+        { id: "big", label: "Big bell", short: "Big", sound: () => SFX.bell(0, 196) },
+        { id: "mid", label: "Middle bell", short: "Mid", sound: () => SFX.bell(0, 294) },
+        { id: "small", label: "Small bell", short: "Small", sound: () => SFX.bell(0, 440) }
+      ],
+      answer: ["big", "small", "mid", "small"],
+      wrong: "The bells ring out over the moat, but nothing happens. That isn't the family's tune. Maybe your locket can help?",
+      sound: () => SFX.chime(),
+      solved: () => F().bells,
+      onSolve: () => { F().bells = true; award("bells", 15); SFX.clank(); win("BONG... ding... dong... ding! The family tune rings out across the moat. A cheer goes up from the walls: \"It's the Princess! She's home!\" With a great rattle of chains, the drawbridge comes down, and Clover clatters across into the courtyard.", 6000); } }
+  },
+
+  hint(){
+    if (!G.awarded.stick) return "Look in the pile of autumn leaves in Fern Hollow. Something useful is hidden underneath.";
+    if (!G.awarded.apple) return "Use the walking stick on the apple tree to knock down an apple: click the stick in your bag, then click the tree.";
+    if (!F().trapped) return "Follow the path toward the chimney smoke and go into the cottage.";
+    if (!F().catFed) return has("milk") ? "Use the jug of milk on the sleeping cat: click the milk in your bag, then click the cat." : "Take the jug of milk from the table. The cat on the rocking chair might like it.";
+    if (!F().trapOpen && !has("key")) return "Pick up the shiny thing on the rocking-chair cushion, where the cat was sleeping.";
+    if (!F().rugMoved) return "Move the round rug on the floor. Something is hidden under it.";
+    if (!F().trapOpen) return "Use the brass key on the trapdoor's padlock.";
+    if (!has("litcandle")) return (has("candle") ? "" : "There's a candle in the tall cupboard. ") + (has("matches") || !at("matches") ? "" : "There are matches in the tin on the mantel. ") + "Combine the candle with the matches: click one in your bag, then the other. Then go down to the cellar.";
+    if (G.scene === "cottage" && !F().chestOpen) return "Go down through the trapdoor into the cellar.";
+    if (!F().chestOpen) return "Look at the jars on the shelf. Their labels say No. 1 Mushrooms, No. 2 Berries, No. 3 Mint leaves, No. 4 Acorns. Turn the chest's wheels to Mushroom, Berry, Leaf, Acorn.";
+    if (!has("shears") && !F().cut) return "Use the walking stick on the thing hanging from the high hook in the cellar.";
+    if (!F().escaped) return "Climb the ladder in the cellar to get out of the cottage.";
+    if (!G.awarded.trail) return "Click the map in your bag to read it. From the cottage, go into the deep woods and take the bluebell trail. Stay away from the paw prints (wolves) and the dark firs (bog)!";
+    if (!F().cut) return "Use the garden shears on the bramble thicket.";
+    if (!F().clover) return "Go through the brambles to the river. Give Clover the red apple: click the apple, then click Clover.";
+    if (!F().crossed) return "Ride Clover across the river at the white stones.";
+    return "Open your locket: it says BIG, small, middle, small. Click the three bells and ring Big bell, Small bell, Middle bell, Small bell.";
+  }
+};
+
+</script>
+<script>boot();</script>
+</body>
+</html>

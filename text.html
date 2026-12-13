@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Keeper's Light — a text adventure</title>
+<style>
+  :root{--bg:#0c1117;--panel:#121a23;--ink:#ddd5c4;--dim:#8a8577;--amber:#f0b44c;--sea:#7fb2c6;--storm:#c99393;--line:#24303d}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;font-size:18px;line-height:1.6;display:flex;flex-direction:column}
+  header{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;padding:.55rem 1.2rem;border-bottom:1px solid var(--line);background:var(--panel);font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--dim)}
+  header .title{color:var(--amber);letter-spacing:.12em;text-transform:uppercase}
+  header .stat span{color:var(--ink)}
+  #out{flex:1;overflow-y:auto;padding:1.5rem 1.2rem 1rem}
+  .wrap{max-width:46rem;margin:0 auto}
+  #log p{margin:0 0 .85rem;white-space:pre-wrap}
+  #log .room{color:var(--amber);font-weight:bold;letter-spacing:.03em;margin-top:1.4rem;margin-bottom:.25rem}
+  #log .cmd{color:var(--sea);font-family:ui-monospace,Consolas,monospace;font-size:15px;margin-top:1.2rem}
+  #log .sys{color:var(--dim);font-style:italic}
+  #log .storm{color:var(--storm);font-style:italic}
+  #log .big{color:var(--amber);font-size:1.6rem;letter-spacing:.06em;margin:.4rem 0 .2rem}
+  #log .end{color:var(--amber)}
+  form{border-top:1px solid var(--line);background:var(--panel);padding:.7rem 1.2rem}
+  form .wrap{display:flex;gap:.6rem;align-items:center}
+  .prompt{color:var(--amber);font-family:ui-monospace,Consolas,monospace}
+  #cmd{flex:1;min-width:0;background:transparent;border:none;outline:none;color:var(--ink);font-family:ui-monospace,Consolas,monospace;font-size:17px;padding:.3rem 0}
+  .quick{display:flex;gap:.4rem;flex-wrap:wrap;max-width:46rem;margin:.5rem auto 0}
+  .quick button{background:transparent;color:var(--dim);border:1px solid var(--line);border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:12px;padding:.25rem .6rem;cursor:pointer}
+  .quick button:hover{color:var(--amber);border-color:var(--amber)}
+</style>
+</head>
+<body>
+<header>
+  <div class="title">The Keeper's Light</div>
+  <div class="stat">Place: <span id="s-room">—</span> &nbsp;·&nbsp; Score: <span id="s-score">0</span>/100 &nbsp;·&nbsp; Turns: <span id="s-turns">0</span></div>
+</header>
+<div id="out"><div class="wrap" id="log" aria-live="polite"></div></div>
+<form id="f" autocomplete="off">
+  <div class="wrap">
+    <span class="prompt">&gt;</span>
+    <input id="cmd" aria-label="Command" placeholder="What do you do?" autofocus spellcheck="false">
+  </div>
+  <div class="quick">
+    <button type="button" data-c="look">look</button>
+    <button type="button" data-c="inventory">inventory</button>
+    <button type="button" data-c="hint">hint</button>
+    <button type="button" data-c="help">help</button>
+    <button type="button" data-c="save">save</button>
+    <button type="button" data-c="load">load</button>
+  </div>
+</form>
+
+<script>
+"use strict";
+/* ============================================================
+   THE KEEPER'S LIGHT — a self-contained parser adventure.
+   No dependencies; open this file in any browser to play.
+   ============================================================ */
+
+const SAVE_KEY = "keepers-light.save.v1";
+const SHIP_TURN = 150;              // turn on which the ship strikes if the light is dark
+
+const $out = document.getElementById("out");
+const $log = document.getElementById("log");
+const $in  = document.getElementById("cmd");
+
+let G; // game state
+
+/* ---------- helpers ---------- */
+function say(text, cls){
+  const p = document.createElement("p");
+  p.textContent = text;
+  if (cls) p.className = cls;
+  $log.appendChild(p);
+  $out.scrollTop = $out.scrollHeight;
+}
+const val = v => (typeof v === "function" ? v() : v);
+const inv   = id => G.loc[id] === "inv";
+const here  = id => G.loc[id] === G.room;
+const scope = id => inv(id) || here(id);
+const F = () => G.flags;
+const lanternLit = () => F().lanternLit && inv("lantern");
+function award(key, pts){ if (!G.awarded[key]) { G.awarded[key] = 1; G.score += pts; } }
+function status(){
+  document.getElementById("s-room").textContent = ROOMS[G.room].name;
+  document.getElementById("s-score").textContent = G.score;
+  document.getElementById("s-turns").textContent = G.turns;
+}
+
+/* ---------- world: rooms ---------- */
+const ROOMS = {
+  jetty: {
+    name: "The Jetty",
+    desc: () => "You stand on a weathered stone jetty at the foot of Gull's Rest, rain needling sideways off the sea. Your hired rowboat knocks against the steps behind you. Above, the lighthouse stands black against a bruised sky — " +
+      (F().won ? "its beam now sweeping proudly over the water." : "dark, when it should be burning.") +
+      " A path climbs north into the gorse.",
+    exits: () => ({ north: "path", up: "path" }),
+    blocked: { south: "The rowboat won't carry you back across that sea tonight. Not until the light is lit.", west: "Only sea that way.", east: "Only sea that way." },
+    scenery: {
+      boat: "A borrowed rowboat, shipping water. It got you here; that's all it promised.",
+      rowboat: "A borrowed rowboat, shipping water. It got you here; that's all it promised.",
+      sea: "Grey-green and heaving. Out past the point, the black teeth of the reef break the swell into white.",
+      lighthouse: "Ninety feet of whitewashed stone. The lamp room at its crown is utterly dark.",
+      tower: "Ninety feet of whitewashed stone. The lamp room at its crown is utterly dark.",
+      post: "A tarred mooring post, scarred by years of rope.",
+      gorse: "Thick, thorny, flattened by the wind.",
+      reef: "The Teeth. Every keeper's nightmare, and the reason the light exists."
+    }
+  },
+  path: {
+    name: "Cliff Path",
+    desc: "The path forks on the windward shoulder of the island. North, the keeper's cottage huddles in the shadow of the tower. East, worn steps cut down the cliff face toward a sea cove, swallowed in darkness. South, the path drops back to the jetty.",
+    exits: () => ({ south: "jetty", north: "yard", east: "stairs", down: "stairs" }),
+    scenery: {
+      steps: "Narrow, slick, and plunging into black. You wouldn't attempt them without a light.",
+      cove: "You can hear it more than see it: the boom of surf in a hollow place below.",
+      cottage: "A squat stone cottage, a thread of smoke still rising from the chimney.",
+      tower: "The lighthouse looms above, dark as a dead tree.",
+      lighthouse: "The lighthouse looms above, dark as a dead tree."
+    }
+  },
+  yard: {
+    name: "Keeper's Yard",
+    desc: () => "A walled yard between cottage and tower, puddled and strewn with storm-wrack. The cottage door stands ajar to the west; a tarred shed leans to the east. North, the lighthouse door is set deep in the tower's base — " +
+      (F().doorOpen ? "standing open." : "shut fast.") + " The path is south.",
+    exits: () => ({ south: "path", west: "kitchen", east: "shed",
+                    north: F().doorOpen ? "base" : { block: "The lighthouse door is shut and locked." },
+                    in: F().doorOpen ? "base" : "kitchen" }),
+    scenery: {
+      cottage: "Low and thick-walled. The door to the west is ajar.",
+      shed: "A lean-to shed of tarred planks, east of the yard.",
+      wrack: "Kelp, a broken float, a gull feather. The sea's leavings.",
+      tower: "The lighthouse rises straight up from the yard, dizzying to look at in the rain."
+    }
+  },
+  kitchen: {
+    name: "Cottage Kitchen",
+    desc: () => "A low kitchen, still warm from a dying stove. A plate sits on the scrubbed table. Against the wall stands a dresser with a single drawer" +
+      (F().drawerOpen ? ", pulled open." : ".") + " A narrow stair leads up; the yard is east.",
+    exits: () => ({ east: "yard", out: "yard", up: "bedroom" }),
+    scenery: {
+      stove: "A black iron stove. A few coals still glow — whoever left, left within the last few hours.",
+      table: "Scrubbed pale with sand and years.",
+      plate: "A chipped plate with crumbs on it.",
+      dresser: "A plain pine dresser with one drawer.",
+      stair: "Steep and narrow, more ladder than stair.",
+      stairs: "Steep and narrow, more ladder than stair."
+    }
+  },
+  bedroom: {
+    name: "Bedroom",
+    desc: () => "A cramped room under the eaves. A neat bed, a writing desk beneath the window, and " +
+      (!F().rugMoved ? "a braided rug laid over the floorboards." :
+        F().boardUp ? "a rug pushed aside from a floorboard that has been prised up." :
+        "a rug pushed aside to reveal one floorboard that sits a little proud of the rest.") +
+      " The stair leads down.",
+    exits: () => ({ down: "kitchen" }),
+    scenery: {
+      bed: "Made with naval precision.",
+      desk: "A writing desk, its surface ringed with old tea stains.",
+      window: "Rain streams down the glass. Through it, the dark bulk of the tower.",
+      floorboards: "Old, scrubbed boards."
+    }
+  },
+  shed: {
+    name: "Tar Shed",
+    desc: "The shed smells of tar and hemp. Coils of line hang from pegs; an old oil drum stands in the corner, rusted clean through at the bottom. The yard is west.",
+    exits: () => ({ west: "yard", out: "yard" }),
+    scenery: {
+      drum: "Empty. Rusted through. Whatever oil it held has long since soaked into the floor.",
+      rope: "Good hemp line, coiled neatly. You've no use for it tonight.",
+      line: "Good hemp line, coiled neatly. You've no use for it tonight.",
+      pegs: "Wooden pegs driven into the wall."
+    }
+  },
+  stairs: {
+    name: "Cove Stairs",
+    dark: true,
+    desc: "Your lantern throws a shaking circle of light over steps slick with spray. They wind down the cliff to a sea cave below; the path is back up.",
+    exits: () => ({ up: "path", west: "path", down: "cave" }),
+    scenery: { steps: "Worn into hollows by generations of keepers' boots." }
+  },
+  cave: {
+    name: "Sea Cave",
+    dark: true,
+    desc: () => "The sea booms in the throat of the cave, and the air tastes of salt and weed. " +
+      (F().keeperWarm ? "The keeper sits propped against a rock, wrapped in her blanket. " :
+                        "Slumped against a rock, a weathered woman in oilskins clutches her ankle — the keeper. ") +
+      (F().boardsOff ? "In the back wall, splintered boards lie around an open doorway to the north." :
+                       "In the back wall, a stout doorway has been boarded over.") +
+      " The stairs climb back up.",
+    exits: () => ({ up: "stairs", north: F().boardsOff ? "store" : { block: "The doorway is boarded over. You'd need something to lever the boards off." } }),
+    scenery: {
+      weed: "Slick, black bladderwrack. The keeper must have slipped on it.",
+      rock: "Wet black rock.",
+      surf: "It surges almost to your boots, then drags back hissing."
+    }
+  },
+  store: {
+    name: "Oil Store",
+    dark: true,
+    desc: "A dry, close chamber cut into the living rock. Shelves hold empty bottles and cork floats. The cave lies south.",
+    exits: () => ({ south: "cave", out: "cave" }),
+    scenery: {
+      shelves: "Bottles, floats, a coil of fuse. Nothing you need.",
+      bottles: "Empty, all of them.",
+      floats: "Cork floats for the lobster pots."
+    }
+  },
+  base: {
+    name: "Tower Base",
+    desc: "The inside of the tower is a hollow drum of whitewashed stone, loud with wind. An iron stair spirals up into the gloom. A low storeroom opens to the west; the yard is south.",
+    exits: () => ({ south: "yard", out: "yard", up: "landing", west: "storeroom" }),
+    scenery: {
+      stair: "Cast iron, a hundred and twelve steps. You count the first few, then stop.",
+      stairs: "Cast iron, a hundred and twelve steps. You count the first few, then stop.",
+      walls: "Whitewash, sweating with damp."
+    }
+  },
+  storeroom: {
+    name: "Storeroom",
+    desc: "Spare panes of glass, buckets of sand, a rack of brushes. On a shelf sits a tin box stencilled LAMP SUNDRIES. The tower base is east.",
+    exits: () => ({ east: "base", out: "base" }),
+    scenery: {
+      box: "A tin box stencilled LAMP SUNDRIES. Inside: spare chimneys, a trimming knife, polish.",
+      panes: "Spare glass for the lantern room. Handle with care.",
+      sand: "For fires. Hopefully not needed.",
+      shelf: "A sturdy shelf holding the tin box."
+    }
+  },
+  landing: {
+    name: "Stair Landing",
+    desc: () => "Halfway up, the stair pauses at a deep-set window. Wind screams through a broken pane. On the sill sits a ragged nest of weed and string" +
+      (F().gullGone ? ", empty now." : ", and in it a large herring gull, glaring at you with one pale and furious eye.") +
+      " The stair continues up and down.",
+    exits: () => ({ up: "lamproom", down: "base" }),
+    scenery: {
+      window: "The broken pane has let the gulls in for years, by the look of the droppings.",
+      sill: "Deep enough to sleep on. The gull certainly thinks so.",
+      pane: "Broken. Wind and rain pour through."
+    }
+  },
+  lamproom: {
+    name: "Lamp Room",
+    desc: () => "The summit of the tower. Rain streams down the great glass panes, and beyond them the dark sea heaves. In the centre stands the lamp, ringed by the huge faceted lens on its turning-gear. " +
+      (F().handleOn ? "The crank handle sits in the gear's socket." : "A square socket on the gear's side waits for a crank handle.") +
+      " The stair leads down.",
+    exits: () => ({ down: "landing" }),
+    scenery: {
+      glass: "Beyond it, far out, the sea — and somewhere in it, a ship.",
+      panes: "Beyond them, far out, the sea — and somewhere in it, a ship.",
+      sea: "Black and white and endless."
+    }
+  }
+};
+
+/* ---------- world: items ---------- */
+const ITEMS = {
+  lantern: {
+    words: ["lantern", "storm"], loc: "jetty", name: "a storm lantern",
+    here: "An old storm lantern hangs from a mooring post.",
+    desc: () => F().lanternLit ? "A brass storm lantern. Its flame burns steady behind the glass." : "A brass storm lantern, full of oil but unlit."
+  },
+  bread: {
+    words: ["bread", "heel", "crust", "loaf"], loc: "kitchen", name: "a heel of bread",
+    here: "A heel of bread lies on the plate.",
+    desc: "Stale, hard enough to drive a nail. Some creature would still want it."
+  },
+  note: {
+    words: ["note", "paper", "scrap"], loc: "kitchen", name: "a note",
+    here: "A note is tucked under the plate.",
+    read: "\"Gone down to the cave for oil — the tank's near dry and the Ellen Rowe is due round the Teeth tonight. Back before dark. — M.T.\"\n\nThe ink is smudged by a wet thumb. Dark came an hour ago."
+  },
+  drawer: {
+    words: ["drawer"], loc: "kitchen", fixed: true,
+    desc: () => F().drawerOpen ? "The drawer stands open." : "A shallow drawer in the dresser. It's closed."
+  },
+  matches: {
+    words: ["matches", "match", "matchbox"], loc: "hidden", name: "a box of matches",
+    here: "A box of matches sits in the open drawer.",
+    desc: "A box of strike-anywhere matches, mercifully dry."
+  },
+  rug: {
+    words: ["rug", "carpet", "mat"], loc: "bedroom", fixed: true,
+    desc: () => F().rugMoved ? "The rug lies rucked to one side." : "A braided rag rug. One corner is scuffed, as though often lifted."
+  },
+  board: {
+    words: ["board", "floorboard", "plank"], loc: "hidden", fixed: true,
+    desc: () => F().boardUp ? "The loose board lies beside a small hollow in the floor." : "One floorboard sits a little proud of the others. It looks loose."
+  },
+  key: {
+    words: ["key", "brass"], loc: "hidden", name: "a heavy brass key",
+    here: "A heavy brass key lies in the hollow beneath the floorboard.",
+    desc: "A heavy brass key, green at the bow. Stamped: TOWER."
+  },
+  logbook: {
+    words: ["logbook", "log", "book", "journal"], loc: "bedroom", name: "the keeper's logbook",
+    here: "A leather logbook lies open on the desk.",
+    read: "The last entries, in a square, careful hand:\n\n\"2 Dec. Wind SW, rising. That gull has stolen the crank handle AGAIN. Will coax it back with bread as usual.\"\n\n\"3 Dec. Glass falling fast. Lamp nearly dry — must fetch oil from the cave store. Mind to take the bar from the shed; I boarded that door up after last winter's wreckers. Tower key under the board, as ever.\""
+  },
+  blanket: {
+    words: ["blanket", "wool"], loc: "bedroom", name: "a wool blanket",
+    here: "A thick wool blanket is folded at the foot of the bed.",
+    desc: "Heavy grey wool. Warm, even in this damp."
+  },
+  crowbar: {
+    words: ["crowbar", "bar", "lever", "jemmy"], loc: "shed", name: "a crowbar",
+    here: "A crowbar leans against the wall.",
+    desc: "Two feet of iron with a split claw at one end."
+  },
+  door: {
+    words: ["door", "lock"], loc: "yard", fixed: true,
+    desc: () => F().doorOpen ? "The heavy tower door stands open." : "Oak, iron-banded, with a large brass lock. Locked."
+  },
+  keeper: {
+    words: ["keeper", "woman", "morwen", "tregarth", "her"], loc: "cave", fixed: true, person: true,
+    noTake: "She's not luggage, and she'd tell you so.",
+    desc: () => F().keeperWarm
+      ? "Morwen Tregarth, keeper of Gull's Rest for thirty years. Wrapped in the blanket, she looks less grey."
+      : "Morwen Tregarth, keeper of Gull's Rest for thirty years. Her ankle is swollen inside the boot, and she is shivering hard."
+  },
+  boards: {
+    words: ["boards", "doorway", "door", "planks", "nails"], loc: "cave", fixed: true,
+    desc: () => F().boardsOff ? "Splintered planks, bent nails." : "Three thick planks nailed across a doorway. Well nailed. You'd need a lever."
+  },
+  oilcan: {
+    words: ["oil", "can", "oilcan", "colza"], loc: "store", name: "a can of lamp oil",
+    here: "A dented oil can, heavy and full, stands on the floor.",
+    desc: () => F().oilIn ? "A dented oil can, empty now." : "A dented can of colza oil, heavy and full."
+  },
+  wick: {
+    words: ["wick", "wicks"], loc: "storeroom", name: "a lamp wick",
+    here: "A new lamp wick lies coiled beside the tin box.",
+    desc: "A flat cotton wick, new and dry."
+  },
+  gull: {
+    words: ["gull", "bird", "seagull"], loc: "landing", fixed: true, person: true,
+    noTake: "You reach for the gull. The gull reaches for your eyes. You both reconsider.",
+    desc: "A herring gull the size of a small dog, with a yellow beak hooked like a gaff and a pale, mad eye. Something brass glints beneath her."
+  },
+  handle: {
+    words: ["handle", "brass"], loc: "landing", name: "a brass crank handle",
+    here: () => F().gullGone ? "A brass crank handle lies in the abandoned nest." : null,
+    desc: "An L-shaped brass handle with a square shank, polished by years of keepers' palms."
+  },
+  nest: {
+    words: ["nest"], loc: "landing", fixed: true,
+    desc: () => F().gullGone ? (here("handle") ? "Weed, string, and a brass crank handle." : "Weed and string, nothing more.") : "The gull is sitting on it, and on something brass."
+  },
+  lamp: {
+    words: ["lamp", "burner", "reservoir", "tank"], loc: "lamproom", fixed: true,
+    desc: () => {
+      if (F().lampLit) return "The lamp burns fierce and white, its light multiplied a hundredfold by the lens.";
+      const w = F().wickIn ? "A fresh wick is fitted in the burner" : "The burner holds only a charred stump of wick";
+      const o = F().oilIn ? "and the reservoir is full." : "and the reservoir is bone dry.";
+      return "A great brass oil lamp. " + w + ", " + o;
+    }
+  },
+  lens: {
+    words: ["lens", "prism", "prisms"], loc: "lamproom", fixed: true,
+    desc: "A beehive of glass prisms taller than you, mounted on a turning-gear. Turned, it throws the beam that sweeps the sea."
+  },
+  crank: {
+    words: ["crank", "gear", "socket", "handle", "mechanism"], loc: "lamproom", fixed: true,
+    desc: () => F().handleOn ? "The turning-gear, its crank handle fitted and ready." : "A heavy turning-gear beneath the lens. Its square socket is empty — the crank handle is missing."
+  }
+};
+
+/* ---------- parser ---------- */
+const DIRS = { n:"north", s:"south", e:"east", w:"west", u:"up", d:"down",
+  north:"north", south:"south", east:"east", west:"west", up:"up", down:"down",
+  upstairs:"up", downstairs:"down", in:"in", inside:"in", enter:"in", out:"out", outside:"out", exit:"out", leave:"out" };
+const STOP = new Set(["the","a","an","some","my","your","of"]);
+const PREPS = ["with","into","in","onto","on","to","at","using","from","inside","under","beneath"];
+const PHRASES = [
+  [/^pick up /, "take "], [/^look at /, "examine "], [/^look in(to)? /, "examine "], [/^look under /, "examine "],
+  [/^talk to /, "talk "], [/^speak (to|with) /, "talk "], [/^talk with /, "talk "], [/^go to /, "go "],
+  [/^put down /, "drop "], [/^set down /, "drop "], [/^turn on /, "light "], [/^switch on /, "light "],
+  [/^prise /, "pry "], [/^prize /, "pry "], [/^lever /, "pry "], [/^climb (up|stairs|stair)$/, "up"],
+  [/^climb down$/, "down"], [/^go (up|down) (the )?(stairs|stair|steps)$/, "$1"], [/^look around$/, "look"]
+];
+const VERB_ALIAS = {
+  l:"look", look:"look", examine:"examine", x:"examine", inspect:"examine", check:"examine", search:"examine",
+  read:"read", take:"take", get:"take", grab:"take", carry:"take", collect:"take", steal:"take",
+  drop:"drop", discard:"drop", i:"inventory", inv:"inventory", inventory:"inventory",
+  open:"open", close:"close", shut:"close", unlock:"unlock",
+  move:"move", lift:"move", raise:"move", pull:"move", push:"move", shift:"move", roll:"move",
+  light:"light", ignite:"light", strike:"light", burn:"light", kindle:"light",
+  pry:"pry", force:"pry", break:"pry", smash:"pry",
+  fill:"fill", pour:"fill", refill:"fill", fuel:"fill",
+  put:"put", insert:"put", fit:"put", place:"put", attach:"put", install:"put", thread:"put",
+  turn:"turn", crank:"turn", rotate:"turn", wind:"turn", spin:"turn",
+  throw:"give", toss:"give", give:"give", offer:"give", feed:"give", hand:"give",
+  talk:"talk", ask:"talk", greet:"talk", hello:"talk", hi:"talk", tell:"talk",
+  use:"use", wait:"wait", z:"wait", listen:"listen", swim:"swim", jump:"swim",
+  wear:"wear", sleep:"sleep", shout:"shout", yell:"shout", scare:"scare", wave:"scare", shoo:"scare",
+  score:"score", help:"help", "?":"help", hint:"hint", hints:"hint", save:"save", load:"load", restore:"load",
+  restart:"restart", quit:"restart", xyzzy:"xyzzy", go:"go", enter:"go", exit:"go", leave:"go", walk:"go", run:"go", climb:"go", head:"go"
+};
+const META = new Set(["inventory","score","help","hint","save","load","restart","xyzzy"]);
+
+function resolve(words){
+  if (!words.length) return null;
+  if (words.length === 1 && (words[0] === "it" || words[0] === "them") && G.last && scope(G.last)) return { id: G.last };
+  let best = null, bestScore = 0;
+  for (const id in ITEMS){
+    if (!scope(id)) continue;
+    const it = ITEMS[id];
+    const s = words.filter(w => it.words.includes(w)).length;
+    if (s > bestScore){ bestScore = s; best = id; }
+  }
+  if (best) { G.last = best; return { id: best }; }
+  const sc = ROOMS[G.room].scenery || {};
+  for (const w of words) if (sc[w]) return { scenery: sc[w] };
+  return null;
+}
+
+function parse(raw){
+  let s = raw.toLowerCase().replace(/[^a-z0-9?\s]/g, " ").replace(/\s+/g, " ").trim();
+  for (const [re, rep] of PHRASES) s = s.replace(re, rep);
+  const words = s.split(" ").filter(w => w && !STOP.has(w));
+  if (!words.length) return null;
+  const verb = words[0];
+  const rest = words.slice(1);
+  let dw = rest, iw = [];
+  const pi = rest.findIndex(w => PREPS.includes(w));
+  if (pi >= 0){ dw = rest.slice(0, pi); iw = rest.slice(pi + 1); }
+  return { verb, rest, dw, iw };
+}
+
+/* ---------- movement ---------- */
+function describe(){
+  const r = ROOMS[G.room];
+  say(r.name, "room");
+  say(val(r.desc));
+  const list = Object.keys(ITEMS).filter(id => here(id) && ITEMS[id].here).map(id => val(ITEMS[id].here)).filter(Boolean);
+  if (list.length) say(list.join(" "));
+  status();
+}
+
+function go(dir){
+  const r = ROOMS[G.room];
+  let t = r.exits()[dir];
+  if (t === undefined){
+    say((r.blocked && r.blocked[dir]) || "You can't go that way.");
+    return;
+  }
+  if (typeof t === "object"){ say(t.block); return; }
+  if (ROOMS[t].dark && !lanternLit()){
+    say("The steps drop away into pitch blackness, slick with spray. Without a light, you'd break your neck before the bottom.");
+    return;
+  }
+  G.room = t;
+  describe();
+  if (t === "cave" && !F().metKeeper){
+    F().metKeeper = true;
+    say("\"Who's that? Bring that light here — mind the weed, it's slick as sin!\" The keeper squints up at you, face drawn with pain.");
+  }
+  if (t === "landing" && !F().gullGone && !F().sawGull){
+    F().sawGull = true;
+    say("The gull hunches over her nest and lets out a long, ugly warning cackle.");
+  }
+}
+
+/* ---------- verbs ---------- */
+const V = {};
+
+V.look = () => describe();
+
+V.examine = (d, i, dw) => {
+  if (!dw.length) return describe();
+  if (!d) return say(`You see no ${dw.join(" ")} here.`);
+  if (d.scenery) return say(d.scenery);
+  const it = ITEMS[d.id];
+  if (it.read) return say(it.read);
+  say(val(it.desc) || "Nothing remarkable.");
+};
+
+V.read = (d, i, dw) => {
+  if (!dw.length) return say("Read what?");
+  if (!d) return say(`You see no ${dw.join(" ")} here.`);
+  if (d.scenery || !ITEMS[d.id].read) return say("There's nothing written there.");
+  say(ITEMS[d.id].read);
+};
+
+V.take = (d, i, dw) => {
+  if (dw[0] === "all" || dw[0] === "everything"){
+    const ids = Object.keys(ITEMS).filter(id => here(id) && !ITEMS[id].fixed && val(ITEMS[id].here));
+    if (!ids.length) return say("There's nothing here you can take.");
+    for (const id of ids) takeOne(id, true);
+    return;
+  }
+  if (!dw.length) return say("Take what?");
+  if (!d) return say(`You see no ${dw.join(" ")} here.`);
+  if (d.scenery) return say("That's not something you can carry.");
+  takeOne(d.id, false);
+};
+function takeOne(id, quiet){
+  const it = ITEMS[id];
+  const label = quiet ? it.name.replace(/^(a|an|the) /, "") + ": " : "";
+  if (inv(id)) return say(label + "You already have that.");
+  if (it.fixed) return say(label + (it.noTake || "That's not going anywhere."));
+  if (id === "handle" && !F().gullGone){
+    return say("As your hand nears the nest, the gull explodes upward in a storm of wings and beak. You snatch your hand back, bleeding from the knuckles. She settles again, glaring. You'll need to tempt her away.");
+  }
+  G.loc[id] = "inv";
+  say(label + "Taken.");
+  if (id === "key") award("key", 10);
+  if (id === "crowbar") award("crowbar", 5);
+  if (id === "oilcan") award("oil", 5);
+  if (id === "wick") award("wick", 5);
+  if (id === "handle") award("handle", 5);
+}
+
+V.drop = (d, i, dw) => {
+  if (!dw.length) return say("Drop what?");
+  if (!d || d.scenery || !inv(d.id)) return say("You aren't carrying that.");
+  if (d.id === "bread" && G.room === "landing" && !F().gullGone) return feedGull();
+  G.loc[d.id] = G.room;
+  say("Dropped.");
+};
+
+V.inventory = () => {
+  const ids = Object.keys(ITEMS).filter(inv);
+  if (!ids.length) return say("You're carrying nothing but cold hands.");
+  say("You are carrying:\n" + ids.map(id => "  " + ITEMS[id].name + (id === "lantern" && F().lanternLit ? " (lit)" : "") + (id === "oilcan" && F().oilIn ? " (empty)" : "")).join("\n"));
+};
+
+V.go = (d, i, dw, iw, p) => {
+  const w = p.rest.find(x => DIRS[x]);
+  if (w) return go(DIRS[w]);
+  if (p.verb === "climb") return go("up");
+  if (p.rest.some(x => ["steps","stairs","stair","cove","cave"].includes(x)) && G.room === "path") return go("east");
+  if (p.rest.some(x => ["cottage","kitchen","house"].includes(x)) && G.room === "yard") return go("west");
+  if (p.rest.some(x => ["shed"].includes(x)) && G.room === "yard") return go("east");
+  if (p.rest.some(x => ["tower","lighthouse"].includes(x)) && G.room === "yard") return go("north");
+  if (p.rest.some(x => ["boat","rowboat"].includes(x))) return say("The rowboat won't carry you back across that sea tonight. Not until the light is lit.");
+  if (DIRS[p.verb]) return go(DIRS[p.verb]);
+  say("Which way? (north, south, east, west, up, down)");
+};
+
+V.open = (d, i, dw) => {
+  if (!dw.length) return say("Open what?");
+  if (!d) return say(`You see no ${dw.join(" ")} here.`);
+  if (d.scenery) return say("That doesn't open.");
+  switch (d.id){
+    case "drawer":
+      if (F().drawerOpen) return say("It's already open.");
+      F().drawerOpen = true;
+      if (G.loc.matches === "hidden"){ G.loc.matches = "kitchen"; return say("You slide the drawer open. Inside, among bits of string and candle-ends: a box of matches."); }
+      return say("You slide the drawer open.");
+    case "door":
+      if (F().doorOpen) return say("It's already open.");
+      if (inv("key")) return unlockDoor();
+      return say("It's locked. The lock is brass, and large.");
+    case "board": return V.move(d);
+    case "boards": return inv("crowbar") ? pryBoards() : say("They're nailed fast. You'd need a lever.");
+    case "oilcan": return say("You unscrew the cap, sniff colza oil, and screw it back. Best to pour it where it's needed.");
+    case "box": return say("Spare chimneys, a trimming knife, polish.");
+    default: return say("That doesn't open.");
+  }
+};
+
+V.close = (d, i, dw) => {
+  if (!d || d.scenery) return say("You can't close that.");
+  if (d.id === "drawer"){ if (!F().drawerOpen) return say("It's already closed."); F().drawerOpen = false; if (here("matches")) G.loc.matches = "hidden"; return say("You push the drawer shut."); }
+  if (d.id === "door") return say("Better to leave it open. You'll be going in and out.");
+  say("You can't close that.");
+};
+
+function unlockDoor(){
+  if (F().doorOpen) return say("It's already unlocked and open.");
+  F().doorOpen = true;
+  say("The brass key turns with a grinding protest. You haul the door open; wind howls past you up the hollow throat of the tower.");
+}
+V.unlock = (d, i, dw) => {
+  if (!d || d.scenery || d.id !== "door") return say(G.room === "yard" ? "Unlock what? The tower door?" : "There's nothing here to unlock.");
+  if (!inv("key")) return say("You have nothing to unlock it with.");
+  unlockDoor();
+};
+
+V.move = (d, i, dw) => {
+  if (!d) return say(dw.length ? `You see no ${dw.join(" ")} here.` : "Move what?");
+  if (d.scenery) return say("It doesn't budge, and nothing happens.");
+  if (d.id === "rug"){
+    if (F().rugMoved) return say("You've already moved it.");
+    F().rugMoved = true; G.loc.board = "bedroom";
+    return say("You drag the rug aside. One floorboard beneath sits a little proud of the others, its edges worn by fingers.");
+  }
+  if (d.id === "board"){
+    if (F().boardUp) return say("It's already up.");
+    F().boardUp = true; G.loc.key = "bedroom";
+    return say("You hook your fingers under the board and lift. It comes up easily. In the hollow beneath lies a heavy brass key.");
+  }
+  if (d.id === "boards") return inv("crowbar") ? pryBoards() : say("You heave at the planks. Nothing. Whoever nailed these meant it.");
+  if (d.id === "crank" || d.id === "lens") return V.turn(d);
+  if (ITEMS[d.id].person) return say("Better not.");
+  say("Moving that achieves nothing.");
+};
+
+function lightLantern(){
+  if (F().lanternLit) return say("The lantern is already lit.");
+  if (!inv("matches")) return say("You've nothing to light it with.");
+  if (!scope("lantern")) return say("You don't have the lantern.");
+  F().lanternLit = true; award("lantern", 5);
+  say("You shelter a match inside your coat, strike it on the third try, and touch it to the wick. The lantern catches, and a warm circle of light opens around you.");
+}
+function lightLamp(){
+  if (F().lampLit) return say("The lamp is already burning.");
+  if (!inv("matches")) return say("You've nothing to light it with.");
+  if (!F().wickIn) return say("The burner holds only a charred stump of wick. There's nothing there to take a flame.");
+  if (!F().oilIn) return say("The wick flares, gutters, and dies. The reservoir is bone dry.");
+  F().lampLit = true; award("lamp", 10);
+  say("You strike a match and touch it to the new wick. A blue flicker — then the lamp blooms white, and the great lens catches it and throws it a hundredfold out into the night.\n\nBut it is a fixed beam, and a fixed light means nothing to a captain. Gull's Rest flashes. The lens has to turn.");
+}
+V.light = (d, i, dw) => {
+  if (!dw.length){
+    if (G.room === "lamproom") return lightLamp();
+    if (scope("lantern")) return lightLantern();
+    return say("Light what?");
+  }
+  if (!d) return say(`You see no ${dw.join(" ")} here.`);
+  if (d.scenery) return say("That won't burn.");
+  if (d.id === "lantern") return lightLantern();
+  if (d.id === "lamp" || d.id === "lens") return lightLamp();
+  if (d.id === "matches"){
+    if (G.room === "lamproom" && !F().lampLit) return lightLamp();
+    if (scope("lantern") && !F().lanternLit) return lightLantern();
+    return say("You strike a match. It flares, burns down to your fingers, and goes out. Matches aren't for wasting tonight.");
+  }
+  say("That won't burn — and you wouldn't want it to.");
+};
+
+function pryBoards(){
+  if (F().boardsOff) return say("The boards are already off.");
+  if (!inv("crowbar")) return say("You'd need a lever.");
+  F().boardsOff = true; award("boards", 10);
+  say("You set the crowbar's claw behind the top plank and lean. A shriek of nails, then another, then another — the boards come away in a shower of splinters, and a doorway gapes to the north.");
+}
+V.pry = (d, i, dw) => {
+  if (!d && G.room === "cave") return pryBoards();
+  if (!d) return say(dw.length ? `You see no ${dw.join(" ")} here.` : "Pry what?");
+  if (d.id === "boards") return pryBoards();
+  if (d.id === "board") return V.move(d);
+  if (d.id === "door") return say("The tower door is oak and iron. The crowbar would break first.");
+  say("There's nothing to lever there.");
+};
+
+function fillLamp(){
+  if (G.room !== "lamproom") return say("There's nothing here that needs oil.");
+  if (F().oilIn) return say("The reservoir is already full.");
+  if (!inv("oilcan")) return say("You have no oil.");
+  F().oilIn = true; award("fill", 10);
+  say("You unscrew the reservoir cap and tip the can. Thick yellow oil glugs in until it shows at the brim. The can is empty.");
+}
+V.fill = (d, i, dw) => {
+  if (!d || d.scenery) return G.room === "lamproom" ? fillLamp() : say("Fill what?");
+  if (d.id === "lamp" || d.id === "oilcan") return fillLamp();
+  if (d.id === "lantern") return say("The lantern is already full of oil.");
+  say("That doesn't take oil.");
+};
+
+function fitWick(){
+  if (G.room !== "lamproom") return say("There's no lamp here to fit it to.");
+  if (F().wickIn) return say("The new wick is already fitted.");
+  if (!inv("wick")) return say("You don't have a wick.");
+  G.loc.wick = "used"; F().wickIn = true; award("fitwick", 5);
+  say("You pick out the charred stump with the trimming knife and thread the new wick into the burner, trimming it square.");
+}
+function fitHandle(){
+  if (G.room !== "lamproom") return say("There's nothing here for it to fit.");
+  if (F().handleOn) return say("It's already in place.");
+  if (!inv("handle")) return say("You don't have the crank handle.");
+  G.loc.handle = "used"; F().handleOn = true;
+  say("You slot the square shank of the handle into the gear's socket. It seats with a satisfying clunk.");
+}
+V.put = (d, i, dw, iw) => {
+  if (!d) return say(dw.length ? `You see no ${dw.join(" ")} here.` : "Put what where?");
+  if (d.scenery) return say("That stays where it is.");
+  if (d.id === "wick") return fitWick();
+  if (d.id === "handle") return fitHandle();
+  if (d.id === "oilcan") return fillLamp();
+  if (d.id === "blanket" && i && i.id === "keeper") return giveBlanket();
+  if (d.id === "key" && i && i.id === "door") return unlockDoor();
+  if (!inv(d.id)) return say("You aren't holding that.");
+  say("That doesn't seem to help.");
+};
+
+function win(){
+  F().won = true; G.done = true; award("crank", 10);
+  say("You throw your weight on the crank. For a moment nothing — then the great lens shudders, catches, and begins to turn, slow and stately on its bed of brass. The beam sweeps out across the water: flash... dark... flash. The old warning of Gull's Rest.");
+  say("Out in the murk, the ship's lights falter. Then, slowly, impossibly, they swing. The Ellen Rowe heels away from the Teeth and claws for open water, her lanterns dwindling south.");
+  say("You stand in the turning light until dawn.");
+  if (F().keeperWarm){
+    say("In the morning the lifeboat crew carries Morwen up from the cave, wrapped in her own blanket and grumbling at the fuss. She looks at you, then at the light still turning overhead. \"Not bad,\" she says, \"for a first night. Not bad at all.\"");
+  } else {
+    say("At first light the lifeboat crew finds Morwen in the cave, shivering half to death but alive. They carry her past you in the yard. She doesn't say a word — only looks up at the light still turning, and nods once.");
+  }
+  say("THE LIGHT IS LIT", "big");
+  say(`Final score: ${G.score} of 100, in ${G.turns} turns. ` + rank(), "end");
+  say("Type RESTART to play again.", "sys");
+}
+function rank(){
+  const s = G.score;
+  if (s >= 100) return "Rank: Principal Keeper.";
+  if (s >= 80) return "Rank: Assistant Keeper.";
+  return "Rank: Probationer.";
+}
+V.turn = (d, i, dw) => {
+  if (!d && G.room === "lamproom") d = { id: "crank" };
+  if (!d) return say(dw.length ? `You see no ${dw.join(" ")} here.` : "Turn what?");
+  if (d.scenery) return say("It doesn't turn.");
+  if (d.id === "handle" && inv("handle")) return say(G.room === "lamproom" ? "Turning it in mid-air achieves little. It needs to be fitted into the gear's socket first." : "You twirl the handle. Very satisfying. Entirely useless.");
+  if (d.id === "key") return G.room === "yard" ? (inv("key") ? unlockDoor() : say("You don't have it.")) : say("There's no lock here.");
+  if (d.id === "crank" || d.id === "lens" || d.id === "handle"){
+    if (!F().handleOn) return say("The gear's socket is empty. Without its crank handle you can't get any purchase on it, and the lens weighs as much as a cart-horse.");
+    if (!F().lampLit) return say("The lens grinds round a few degrees. But there's no flame behind it to throw — a turning lens around a dark lamp is just glass.");
+    return win();
+  }
+  say("It doesn't turn.");
+};
+
+function feedGull(){
+  if (G.room !== "landing" || F().gullGone) return say("There's no gull here to feed.");
+  if (!inv("bread")) return say("You have nothing she'd want. Nothing, that is, but your fingers.");
+  G.loc.bread = "gone"; G.loc.gull = "gone"; F().gullGone = true; award("gull", 10);
+  say("You toss the bread down the stair. The gull's head snaps round. With a scream of pure greed she launches off the nest, catches the crust before it hits the steps, and beats away out through the broken pane into the storm.\n\nIn the abandoned nest, a brass crank handle gleams.");
+}
+function giveBlanket(){
+  if (G.room !== "cave") return say("There's no one here who needs it.");
+  if (!inv("blanket")) return say("You don't have the blanket.");
+  G.loc.blanket = "gone"; F().keeperWarm = true; award("blanket", 10);
+  say("You tuck the wool blanket around the keeper's shoulders. \"Bless you,\" she says, her teeth chattering a little less. \"Now go. Light that lamp.\"");
+}
+V.give = (d, i, dw, iw, p) => {
+  // "feed gull", "throw bread at gull", "give bread to gull", "give gull bread", "give blanket to keeper"
+  const all = [...dw, ...iw];
+  const gull = all.some(w => ITEMS.gull.words.includes(w)) || (p.verb === "feed" && G.room === "landing");
+  const bread = all.some(w => ITEMS.bread.words.includes(w));
+  const keeper = all.some(w => ITEMS.keeper.words.includes(w));
+  const blanket = all.some(w => ITEMS.blanket.words.includes(w));
+  if (gull || (bread && G.room === "landing")) return feedGull();
+  if (blanket || (keeper && inv("blanket"))) return giveBlanket();
+  if (keeper) return say("She waves it away. \"I don't need that. I need the light lit.\"");
+  if (!d) return say(dw.length ? `You don't have any ${dw.join(" ")}.` : "Give what to whom?");
+  if (p.verb === "throw" || p.verb === "toss"){
+    if (d.id && inv(d.id)){ G.loc[d.id] = G.room; return say("You throw it. It lands nearby with a clatter. That felt pointless."); }
+  }
+  say("No one here wants that.");
+};
+
+function keeperHint(){
+  if (!inv("key") && !F().doorOpen) return "\"Tower key's under the loose board in my bedroom. Under the rug.\"";
+  if (!F().boardsOff) return "\"Bar's in the shed. Get those boards off and the oil's behind them.\"";
+  if (!inv("oilcan") && !F().oilIn) return "\"Oil's right there in the store. Take the full can.\"";
+  if (!inv("wick") && !F().wickIn) return "\"Wicks are in the storeroom at the foot of the tower. The old one's burnt to nothing.\"";
+  if (!F().gullGone) return "\"That gull will sell her soul for bread. There's a heel on my kitchen table.\"";
+  return "\"Wick, oil, flame, then turn the lens. You know the drill — go!\"";
+}
+V.talk = (d, i, dw, iw, p) => {
+  const all = [...p.rest];
+  const toGull = G.room === "landing" && !F().gullGone && (all.some(w => ITEMS.gull.words.includes(w)) || !all.length);
+  if (toGull) return say("\"Nice bird,\" you say. The gull opens her beak, considers your face, and closes it again in a way that is not reassuring.");
+  if (G.room !== "cave") return say("You talk to yourself for a bit. The wind answers.");
+  if (!F().talked){
+    F().talked = true;
+    say("\"You'll be the relief keeper. Good timing — terrible, but good.\" She winces, gripping her ankle. \"Slipped on the weed coming down for oil. Never mind me. The light. The Ellen Rowe is due round the Teeth tonight, and she'll be steering by us.\"");
+    say("\"Oil's in the store behind those boards — I nailed them up against wreckers, and I can't swing a bar like this. Wicks are in the tower storeroom. Tower key's under the board beneath my bedroom rug. And the crank handle—\" she scowls, \"—that thieving gull on the landing has it in her nest again. She'll trade anything for bread.\"");
+    if (!F().keeperWarm) say("She shivers violently. \"Cold as charity down here.\"");
+    return;
+  }
+  say(keeperHint() + (F().keeperWarm ? "" : " She's shaking with cold."));
+};
+
+V.use = (d, i, dw, iw, p) => {
+  if (!d) return say(dw.length ? `You don't have any ${dw.join(" ")}.` : "Use what?");
+  if (d.scenery) return say("You can't think how to use that.");
+  switch (d.id){
+    case "matches":
+      if (i && i.id) return V.light(i, null, ["x"]);
+      return V.light(d, null, dw);
+    case "lantern": return F().lanternLit ? say("It's lit and lighting your way.") : lightLantern();
+    case "crowbar": return G.room === "cave" ? pryBoards() : say("There's nothing here worth levering.");
+    case "key": return G.room === "yard" ? unlockDoor() : say("There's no lock here it fits.");
+    case "oilcan": return fillLamp();
+    case "wick": return fitWick();
+    case "handle": return F().handleOn ? V.turn({ id: "crank" }) : fitHandle();
+    case "crank": case "lens": return V.turn(d);
+    case "lamp": return lightLamp();
+    case "bread": return G.room === "landing" ? feedGull() : say("You're not hungry enough to try it. Something else might be.");
+    case "blanket": return G.room === "cave" ? giveBlanket() : say("You wrap it round yourself for a moment, then think better of it. Someone else needs it more.");
+    case "logbook": case "note": return V.read(d, null, dw);
+    case "rug": case "board": return V.move(d);
+    case "boards": return pryBoards();
+    case "drawer": return V.open(d, null, dw);
+    case "door": return inv("key") ? unlockDoor() : say("It's locked.");
+    default: return say("You can't think how to use that here.");
+  }
+};
+
+V.scare = () => {
+  if (G.room !== "landing" || F().gullGone) return say("You flap your arms at nothing in particular.");
+  say("You wave your arms and shout. The gull rises half off the nest, wings spread wide as a doorway, and screams back at you, louder. Then she settles again, unimpressed. Force won't shift her; temptation might.");
+};
+V.shout = () => G.room === "landing" ? V.scare() : say("The wind tears the words out of your mouth.");
+V.wait = () => say("Time passes. The storm does not.");
+V.listen = () => say(G.room === "cave" ? "The sea booms and sucks in the cave like a great slow heart." : "Wind, rain, and under it the long grind of surf on the Teeth.");
+V.swim = () => say("The sea would have you in a heartbeat. No.");
+V.wear = (d) => d && d.id === "blanket" ? say("You hug it close a moment. Someone else needs it more than you.") : say("You can't wear that.");
+V.sleep = () => say("Not tonight.");
+
+/* ---------- meta ---------- */
+V.score = () => say(`Score: ${G.score} of 100, in ${G.turns} turns. ${rank()}`, "sys");
+V.help = () => say(
+`HOW TO PLAY
+Type short commands in plain English, then press Enter.
+
+Moving:   NORTH, SOUTH, EAST, WEST, UP, DOWN (or N, S, E, W, U, D), IN, OUT
+Looking:  LOOK (L), EXAMINE thing (X thing), READ thing
+Things:   TAKE, DROP, INVENTORY (I), OPEN, CLOSE, UNLOCK, MOVE / LIFT
+Actions:  LIGHT, FILL, PUT x IN y, TURN, PRY, GIVE x TO y, THROW, TALK TO, USE
+Game:     HINT, SCORE, SAVE, LOAD, RESTART, HELP
+
+Tips: examine everything. Read what you find. Up/down arrows recall earlier commands.
+The storm won't wait forever.`, "sys");
+V.hint = () => {
+  let h;
+  if (!inv("lantern") && !F().lanternLit) h = "That storm lantern on the jetty would be worth carrying.";
+  else if (!inv("matches") && !F().lanternLit) h = "Kitchens keep matches. Try opening things in the cottage.";
+  else if (!F().lanternLit) h = "LIGHT the LANTERN — the cove stairs are pitch dark.";
+  else if (!F().talked && !F().boardsOff) h = "Somebody may be down in the sea cave, east of the cliff path. TALK to them.";
+  else if (!inv("key") && !F().doorOpen) h = F().rugMoved ? (F().boardUp ? "TAKE the KEY." : "LIFT the loose BOARD.") : "The logbook upstairs mentions a board. MOVE the RUG in the bedroom.";
+  else if (!F().doorOpen) h = "UNLOCK the DOOR in the yard.";
+  else if (!F().boardsOff) h = inv("crowbar") ? "In the sea cave: PRY BOARDS." : "There's a crowbar in the shed. Take it to the boarded door in the sea cave.";
+  else if (!inv("oilcan") && !F().oilIn) h = "TAKE the OIL can from the oil store, north of the sea cave.";
+  else if (!inv("wick") && !F().wickIn) h = "The tower storeroom (west of the base) has a new wick.";
+  else if (!F().gullGone) h = inv("bread") ? "On the landing: THROW BREAD at the GULL." : "The gull loves bread. There's a heel of it in the kitchen.";
+  else if (!inv("handle") && !F().handleOn) h = "TAKE the HANDLE from the nest.";
+  else if (!F().wickIn) h = "In the lamp room: PUT WICK IN LAMP.";
+  else if (!F().oilIn) h = "In the lamp room: FILL LAMP.";
+  else if (!F().lampLit) h = "LIGHT the LAMP.";
+  else if (!F().handleOn) h = "PUT HANDLE IN SOCKET.";
+  else h = "TURN the CRANK!";
+  if (F().boardsOff && !F().keeperWarm && G.loc.blanket !== "gone" && Math.random() < 0.5) h += " (And the keeper looks very cold. A blanket might be kind.)";
+  say("Hint: " + h, "sys");
+};
+V.save = () => {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); say("Game saved in this browser.", "sys"); }
+  catch (e) { say("Couldn't save — this browser is blocking local storage.", "sys"); }
+};
+V.load = () => {
+  let s = null;
+  try { s = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!s) return say("No saved game found.", "sys");
+  G = JSON.parse(s);
+  say("Game restored.", "sys");
+  describe();
+};
+V.restart = () => { $log.innerHTML = ""; start(); };
+V.xyzzy = () => say("A hollow voice says, \"Wrong island.\"", "sys");
+
+/* ---------- clock ---------- */
+const STORM = {
+  20: "Thunder rolls in off the sea, close enough to feel in your teeth.",
+  45: "The rain thickens. Somewhere a slate tears loose from a roof and goes skittering into the dark.",
+  70: "Far out beyond the reef, you glimpse a pinprick of light — a ship's masthead lantern, labouring through the swell.",
+  100: "The ship's light is closer now. She's running for the shelter of the sound, blind to the Teeth.",
+  120: "Lightning flickers, and for an instant you see her: a two-masted packet, sails reefed, heading straight for the reef.",
+  140: "The ship is almost on the Teeth. If the light isn't lit in the next few minutes, it never will matter again."
+};
+function tick(){
+  if (G.done) return;
+  G.turns++;
+  if (STORM[G.turns]) say(STORM[G.turns], "storm");
+  if (G.turns >= SHIP_TURN){
+    G.done = true;
+    say("Across the water comes a sound you will hear for the rest of your life: the long, splintering groan of a hull on rock, and under it, faint and terrible, voices.", "storm");
+    say("The light was dark when it mattered.", "big");
+    say(`Score: ${G.score} of 100. Type RESTART to try again, or LOAD to return to your last save.`, "sys");
+  }
+  status();
+}
+
+/* ---------- main loop ---------- */
+function run(raw){
+  const text = raw.trim();
+  if (!text) return;
+  say("> " + text, "cmd");
+  const p = parse(text);
+  if (!p) return say("Pardon?");
+  if (G.done && !["restart","quit","load","restore","score","help","?"].includes(p.verb)){
+    return say("The night is over. Type RESTART to play again, or LOAD to return to a saved game.", "sys");
+  }
+  if (DIRS[p.verb] && !p.rest.length){ go(DIRS[p.verb]); return tick(); }
+  const name = VERB_ALIAS[p.verb];
+  if (!name) return say(`I don't know how to "${p.verb}". Type HELP for a list of commands.`);
+  const d = resolve(p.dw.length ? p.dw : []);
+  const i = resolve(p.iw);
+  V[name](d, i, p.dw, p.iw, p);
+  if (!META.has(name)) tick();
+}
+
+function start(){
+  const loc = {};
+  for (const id in ITEMS) loc[id] = ITEMS[id].loc;
+  G = { room: "jetty", turns: 0, score: 0, awarded: {}, flags: {}, loc, done: false, last: null };
+  say("THE KEEPER'S LIGHT", "big");
+  say("An interactive fiction", "sys");
+  say("You are the relief keeper, rowed out late through a rising gale to begin your posting at Gull's Rest. The old keeper should have the light burning by now; ships have steered by it for a century, and tonight the packet Ellen Rowe is due round the Teeth — the reef that guards the sound.\n\nAs your boat grinds against the jetty, you look up.\n\nThe lighthouse is dark.");
+  say("(New to text adventures? Type HELP. Stuck? Type HINT.)", "sys");
+  describe();
+}
+
+/* ---------- input ---------- */
+const history = []; let hIdx = 0;
+document.getElementById("f").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = $in.value;
+  if (v.trim()){ history.push(v); hIdx = history.length; }
+  $in.value = "";
+  run(v);
+});
+$in.addEventListener("keydown", e => {
+  if (e.key === "ArrowUp" && hIdx > 0){ hIdx--; $in.value = history[hIdx]; e.preventDefault(); }
+  if (e.key === "ArrowDown"){ hIdx = Math.min(history.length, hIdx + 1); $in.value = history[hIdx] || ""; e.preventDefault(); }
+});
+document.querySelectorAll(".quick button").forEach(b => b.addEventListener("click", () => { run(b.dataset.c); $in.focus(); }));
+document.getElementById("out").addEventListener("click", () => { if (!window.getSelection().toString()) $in.focus(); });
+
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07090f">
+<title>The Clockmaker's House</title>
+<style>
+:root{--bg:#07090f;--panel:#0f1520;--ink:#ddd5c4;--dim:#7d8594;--amber:#f0b44c;--storm:#d49a9a;--line:#232e3d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Courier New",ui-monospace,Consolas,monospace}
+body{display:flex;justify-content:center;min-height:100%}
+#game{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 12px;position:relative}
+#hud{display:flex;justify-content:space-between;width:100%;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);gap:4px 14px;flex-wrap:wrap}
+#hud b{color:var(--amber);font-weight:normal}
+#hud .warn,#hud .warn b{color:var(--storm)}
+#hudDiff{color:var(--amber)}
+#stage{position:relative;line-height:0;border:2px solid var(--line);box-shadow:0 0 0 4px #000,0 10px 30px #000}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#scene{cursor:crosshair;touch-action:none}
+#side{display:flex;flex-direction:column;gap:8px;width:100%}
+#label{min-height:18px;font-size:14px;color:var(--amber);letter-spacing:.06em;text-transform:uppercase;width:100%;text-align:center}
+#msg{width:100%;min-height:92px;max-height:150px;overflow-y:auto;background:var(--panel);border:2px solid var(--line);padding:8px 12px;font-size:15px;line-height:1.45;white-space:pre-wrap}
+#msg .storm{color:var(--storm);font-style:italic}
+#bar{display:flex;gap:10px;align-items:center;width:100%;justify-content:space-between;flex-wrap:wrap}
+#inv{display:flex;gap:6px;min-height:46px;flex-wrap:wrap}
+.slot{width:46px;height:46px;background:var(--panel);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.slot.sel{border-color:var(--amber);box-shadow:0 0 8px var(--amber)}
+.slot canvas{width:36px;height:36px}
+.slot.empty{cursor:default;opacity:.35}
+#btns{display:flex;gap:6px;flex-wrap:wrap}
+button{background:transparent;color:var(--dim);border:2px solid var(--line);font-family:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;cursor:pointer}
+button:hover{color:var(--amber);border-color:var(--amber)}
+.mob{display:none}
+.overlay{position:absolute;inset:0;background:rgba(5,7,12,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;line-height:1.5;z-index:5;overflow-y:auto}
+.overlay{justify-content:flex-start}
+.overlay>:first-child{margin-top:auto!important}
+.overlay>:last-child{margin-bottom:auto}
+.overlay h1{color:var(--amber);font-size:28px;letter-spacing:.14em;margin:0 0 6px;text-transform:uppercase}
+.overlay h2{color:var(--dim);font-size:13px;letter-spacing:.2em;margin:0 0 10px;text-transform:uppercase;font-weight:normal}
+.overlay p{max-width:34rem;margin:0 0 12px;font-size:15px}
+.overlay .how{color:var(--dim);font-size:13px}
+.overlay .row{display:flex;gap:10px;margin-top:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.overlay button,.overlay a{font-size:14px;padding:8px 16px;color:var(--amber);border:2px solid var(--amber);text-decoration:none;letter-spacing:.08em;text-transform:uppercase;font-family:inherit}
+.diff{display:inline-block;border:1px solid var(--amber);color:var(--amber);padding:2px 10px;font-size:12px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:14px}
+#panel{position:absolute;inset:0;background:rgba(5,7,12,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1.3;z-index:4;padding:34px 10px 10px;text-align:center}
+#panelBody{display:flex;flex-direction:column;align-items:center;gap:9px;flex:none;transform-origin:center center}
+#panel .ptitle{color:var(--amber);letter-spacing:.14em;text-transform:uppercase;font-size:15px}
+#panel .pnote{color:var(--dim);font-size:13px;max-width:30rem;line-height:1.45}
+#panelClose{position:absolute;top:6px;right:6px;z-index:1;background:var(--panel)}
+.dials{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial button{width:44px;padding:3px 0;font-size:13px;color:var(--amber)}
+.dial .val{min-width:44px;height:42px;padding:0 4px;display:flex;align-items:center;justify-content:center;background:#141008;border:2px solid #8a6a22;color:#ffe08a;font-size:24px;font-weight:bold;box-shadow:inset 0 0 10px #000}
+.keys{display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+.keys button{height:44px;font-size:18px;color:var(--amber)}
+.lcd{min-width:14rem;padding:8px 14px;background:#06140c;border:2px solid #2f6a4a;color:#7dffb0;font-size:24px;letter-spacing:.3em;text-shadow:0 0 6px #3dff90;min-height:46px}
+.seqbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:34rem}
+.seqbtns button{min-width:54px;min-height:46px;font-size:15px;color:var(--ink)}
+.seqshow{display:flex;gap:6px;min-height:34px}
+.seqshow span{min-width:32px;height:32px;padding:0 4px;border:2px solid #8a6a22;color:#ffe08a;display:flex;align-items:center;justify-content:center;font-size:16px;background:#141008}
+.grid{display:grid;gap:6px}
+.grid button{width:58px;height:58px;font-size:12px;border-width:3px}
+.grid button.on{background:#7dffb0;border-color:#c8ffe0;box-shadow:0 0 12px #3dff90;color:#06140c}
+.grid button.off{background:#2a0c0c;border-color:#6a2a2a;color:#d49a9a}
+.choices{display:flex;flex-direction:column;gap:8px;min-width:16rem}
+.choices button{font-size:14px;padding:10px;color:var(--ink);text-transform:none;letter-spacing:.02em}
+.term{width:min(560px,92vw);height:min(330px,60vh);background:#020a06;border:2px solid #2f6a4a;color:#7dffb0;font-size:14px;line-height:1.4;text-align:left;display:flex;flex-direction:column;box-shadow:inset 0 0 30px rgba(61,255,144,.08)}
+.term .out{flex:1;overflow-y:auto;padding:10px 12px;white-space:pre-wrap;text-shadow:0 0 4px rgba(61,255,144,.6)}
+.term form{display:flex;border-top:1px solid #2f6a4a;margin:0}
+.term form span{padding:8px 0 8px 10px}
+.term input{flex:1;background:transparent;border:0;outline:0;color:#c8ffe0;font:inherit;padding:8px;font-size:16px}
+.page{width:min(380px,86vw);min-height:250px;background:#e8dcc0;color:#2a1d10;border:3px solid #8a7a50;padding:16px 20px;text-align:left;font-family:Georgia,serif;font-size:15px;line-height:1.55;box-shadow:0 6px 20px #000}
+.page h3{margin:0 0 8px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;text-align:center;color:#5a3b24}
+.page ol{margin:0;padding-left:26px}
+.pager{display:flex;gap:10px;align-items:center}
+.slidewrap{display:flex;gap:14px;align-items:center}
+.slide{display:grid;gap:2px;background:#05070c;border:3px solid #8a6a22;padding:2px}
+.stile{padding:0;border:0;image-rendering:pixelated;background-repeat:no-repeat;position:relative;cursor:pointer}
+.stile:hover{outline:2px solid var(--amber);outline-offset:-2px}
+.stile span{position:absolute;left:3px;top:2px;font-size:11px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.stile.blank{background:#0a0d14}
+.slideref{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mazewrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.maze{border:3px solid #8a6a22;display:block;shape-rendering:crispEdges}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-auto-rows:40px;gap:4px}
+.pad button{font-size:16px;color:var(--amber);padding:0}
+.ovwrap{position:relative;overflow:hidden;border:3px solid #8a6a22;background:#000}
+.ovbase,.ovsheet{position:absolute;inset:0;line-height:0}
+.ovsheet{transition:transform .15s;pointer-events:none}
+.ovpad{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ovpad button{min-width:46px;min-height:40px;font-size:16px;color:var(--amber)}
+.slate{background:#1d2420;border:10px solid #5a3b24;padding:14px 30px;color:#e8e4d8;font-size:22px;letter-spacing:.25em;font-family:"Segoe Print","Comic Sans MS",cursive;line-height:1.6}
+.wheel{position:relative;width:200px;height:200px;flex:none;border-radius:50%;background:radial-gradient(circle,#2a2010 0 40%,#6b5020 40% 62%,#c9a03c 62% 100%);border:3px solid #8a6a22}
+.wheel .ring{position:absolute;inset:0;transition:transform .25s}
+.wheel span{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;text-align:center;font-weight:bold;font-size:12px;line-height:14px}
+.wheel .outer span{color:#1a1408}.wheel .inner span{color:#ffe08a}
+.wheel .hub{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#8a6a22}
+.wheel .mark{position:absolute;left:50%;top:-6px;margin-left:-6px;border:6px solid transparent;border-top:10px solid #a3402f}
+.clockface{width:180px;height:180px}
+.hidden{display:none!important}
+
+/* ---------- desktop, wide screens: big picture left, controls right ---------- */
+body.desktop.wide{align-items:flex-start}
+body.desktop.wide #game{display:grid;grid-template-columns:auto 360px;grid-template-rows:auto 1fr;align-items:start;column-gap:16px;width:auto!important;padding:10px 16px}
+body.desktop.wide #hud{grid-column:1 / -1;font-size:14px}
+body.desktop.wide #side{height:calc(100vh - 56px);gap:10px}
+body.desktop.wide #label{font-size:16px;min-height:22px}
+body.desktop.wide #msg{flex:1;max-height:none;font-size:17px;line-height:1.5}
+body.desktop.wide .slot{width:54px;height:54px}
+body.desktop.wide .slot canvas{width:44px;height:44px}
+body.desktop.wide #btns{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+body.desktop.wide #btns button{font-size:13px;padding:8px 4px}
+body.desktop .term{font-size:16px}
+.overlay .continue{background:var(--amber);color:#07090f}
+
+/* ---------- mobile build ---------- */
+body.mobile{align-items:flex-start;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body.mobile .mob{display:inline-block}
+body.mobile #game{width:100%;max-width:920px;padding:8px 10px 14px;gap:6px}
+body.mobile #hud{font-size:11px}
+body.mobile #msg{min-height:80px;max-height:28vh}
+body.mobile .slot{width:50px;height:50px}
+body.mobile .slot canvas{width:40px;height:40px}
+body.mobile #btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+body.mobile #btns button{min-height:42px;padding:6px 4px;font-size:12px}
+body.mobile #btns .show{color:var(--amber);border-color:var(--amber)}
+body.mobile button:hover{color:inherit;border-color:var(--line)}
+body.mobile button:active{color:var(--amber);border-color:var(--amber)}
+body.mobile #panel{position:fixed;inset:0;z-index:20;padding-top:52px;background:rgba(5,7,12,.97)}
+body.mobile #panelClose{position:fixed;top:10px;right:10px;min-height:40px;padding:6px 12px}
+body.mobile .dial button{min-height:38px;width:46px}
+body.mobile .keys{grid-template-columns:repeat(3,62px)}
+body.mobile .keys button{height:52px}
+body.mobile.land #game{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;max-width:none;column-gap:12px}
+body.mobile.land #hud{grid-column:1 / -1}
+body.mobile.land #side{height:calc(100vh - 40px)}
+body.mobile.land #msg{flex:1;max-height:none;min-height:40px;font-size:14px}
+body.mobile.land .slot{width:40px;height:40px}
+body.mobile.land .slot canvas{width:32px;height:32px}
+body.mobile.land #btns button{min-height:34px;padding:4px;font-size:11px}
+
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="hud"><span id="hudTitle"></span><span id="hudDiff"></span><span>Score <b id="score">0</b>/100</span><span id="clockwrap"><span id="clockLabel"></span> <b id="clock">0:00</b></span></div>
+  <div id="stage"><canvas id="scene" width="160" height="120"></canvas>
+    <div id="panel" class="hidden"><button id="panelClose">&#x2715; Back</button><div id="panelBody"></div></div>
+  </div>
+  <div id="side">
+    <div id="label"></div>
+    <div id="msg"></div>
+    <div id="bar">
+      <div id="inv"></div>
+      <div id="btns">
+        <button data-a="show" class="show">Show</button>
+        <button data-a="hint" id="hintBtn">Hint</button>
+        <button data-a="help">Help</button>
+        <button data-a="save">Save</button>
+        <button data-a="load">Load</button>
+        <button data-a="restart">Restart</button>
+        <button data-a="sound" id="soundBtn">Sound: on</button>
+      </div>
+    </div>
+  </div>
+  <div class="overlay" id="title"></div>
+  <div class="overlay hidden" id="end">
+    <h1 id="endTitle"></h1>
+    <p id="endText"></p>
+    <p id="endScore" style="color:var(--amber)"></p>
+    <div class="row"><a id="contLink" class="continue hidden" href="#"></a></div>
+    <div class="row"><button id="again">Play again</button><a href="index.html">All games</a></div>
+  </div>
+</div>
+<script>
+const MODE = "desktop";
+"use strict";
+/* =============================================================
+   PIXEL ESCAPE ENGINE
+   Shared by every game. A game file defines a global GAME object
+   (scenes, items, puzzles, hints); this file runs it.
+   MODE ("desktop" | "mobile") is set by the page template.
+   ============================================================= */
+const W = 160, H = 120;
+const cv = document.getElementById("scene"), ctx = cv.getContext("2d");
+const $msg = document.getElementById("msg"), $label = document.getElementById("label"), $inv = document.getElementById("inv");
+const $panel = document.getElementById("panel"), $pbody = document.getElementById("panelBody");
+
+let G = null, sel = null, started = false, T = 0, flash = 0, nextFlash = 6, panelType = null, pdown = null, showHotUntil = 0;
+const mouse = { x: 80, y: 60, in: false };
+
+/* ---------------- drawing helpers ---------------- */
+function r(x, y, w, h, c){ ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function span(y0, y1, fl, fr, c){ ctx.fillStyle = c; for (let y = y0; y < y1; y++){ const a = Math.round(fl(y)), b = Math.round(fr(y)); if (b > a) ctx.fillRect(a, y, b - a, 1); } }
+function hash(x, y){ let n = (x * 374761393 + y * 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+function noise(x, y, w, h, c, d, seed = 0){ ctx.fillStyle = c; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (hash(x + i + seed * 131, y + j + seed * 71) < d) ctx.fillRect(x + i, y + j, 1, 1); }
+function dither(x, y, w, h, c){ ctx.fillStyle = c; for (let j = 0; j < h; j++) for (let i = (j & 1); i < w; i += 2) ctx.fillRect(x + i, y + j, 1, 1); }
+function grad(y0, h, cols){ const bh = h / cols.length; cols.forEach((c, k) => { r(0, y0 + k * bh, W, Math.ceil(bh) + 1, c); if (k) dither(0, Math.round(y0 + k * bh), W, 2, cols[k - 1]); }); }
+function line(x0, y0, x1, y1, c, t = 1){ const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0 || 1; for (let i = 0; i <= n; i++) r(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, t, t, c); }
+function circle(cx, cy, rad, c){ span(Math.ceil(cy - rad), Math.floor(cy + rad) + 1, y => cx - Math.sqrt(Math.max(0, rad * rad - (y - cy) ** 2)), y => cx + Math.sqrt(Math.max(0, rad * rad - (y - cy) ** 2)) + 1, c); }
+const PAL = { k:"#05070c", K:"#1a1d24", g:"#4a4f57", G:"#6d737c", w:"#d8d4c8", W:"#f4f0e4", y:"#f0b44c", Y:"#ffe08a", o:"#c9a03c", O:"#8a6a22",
+  b:"#5a3b24", B:"#3d2716", n:"#7a5233", r:"#a3402f", R:"#6e2a20", s:"#8fb8c8", S:"#4d7486", f:"#e2bf98", h:"#9a9a9a", c:"#c9b28a", e:"#2e4628",
+  E:"#4f7a3a", p:"#7a4a9a", P:"#b98ad8", m:"#3dff90", M:"#1f7a4a", a:"#5ab0ff", A:"#2a5a9a", x:"#e05050", z:"#ff9ad0" };
+function spr(rows, x, y, map){ for (let j = 0; j < rows.length; j++){ const row = rows[j]; for (let i = 0; i < row.length; i++){ const ch = row[i]; if (ch === ".") continue; const col = (map && map[ch]) || PAL[ch]; if (col){ ctx.fillStyle = col; ctx.fillRect(x + i, y + j, 1, 1); } } } }
+function rain(n, x0, y0, w, h, col){
+  ctx.fillStyle = col;
+  for (let i = 0; i < n; i++){
+    const sx = hash(i, 7) * (w + 20), sp = 60 + hash(i, 3) * 40;
+    const y = (hash(i, 11) * h + T * sp) % h, x = (sx - (T * sp * 0.35)) % (w + 20);
+    const xx = x0 + ((x + w + 20) % (w + 20)) - 10, yy = y0 + y;
+    if (xx >= x0 && xx < x0 + w - 1){ ctx.fillRect(xx | 0, yy | 0, 1, 1); ctx.fillRect((xx - 1) | 0, (yy + 1) | 0, 1, 1); ctx.fillRect((xx - 1) | 0, (yy + 2) | 0, 1, 1); }
+  }
+}
+function stars(n, x0, y0, w, h, seed = 1, drift = 0){
+  for (let i = 0; i < n; i++){
+    const x = x0 + ((hash(i, seed) * w + T * drift * (0.3 + hash(i, seed + 5))) % w), y = y0 + hash(seed, i) * h;
+    const tw = Math.sin(T * (1 + hash(i, 9) * 3) + i) > 0.6;
+    r(x, y, 1, 1, tw ? "#ffffff" : hash(i, 4) < 0.5 ? "#8a93b0" : "#5a6280");
+  }
+}
+function back(label, to){ return { r: [50, 106, 60, 14], label, nav: true, click: () => go(to) }; }
+
+/* ---------------- audio (all synthesized) ---------------- */
+const AU = { c: null, muted: false };
+try { AU.muted = localStorage.getItem("pixel-escapes.muted") === "1"; } catch (e) {}
+function audioInit(){
+  if (AU.c){ if (AU.c.state === "suspended") AU.c.resume(); return; }
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  const c = AU.c = new A();
+  AU.master = c.createGain(); AU.master.gain.value = AU.muted ? 0 : 0.9; AU.master.connect(c.destination);
+  AU.sfx = c.createGain(); AU.sfx.gain.value = 0.85; AU.sfx.connect(AU.master);
+  AU.amb = c.createGain(); AU.amb.gain.value = 0.5; AU.amb.connect(AU.master);
+  AU.muffle = c.createBiquadFilter(); AU.muffle.type = "lowpass"; AU.muffle.frequency.value = 16000; AU.muffle.connect(AU.amb);
+  const len = c.sampleRate * 3;
+  AU.white = c.createBuffer(1, len, c.sampleRate); const w = AU.white.getChannelData(0); for (let i = 0; i < len; i++) w[i] = Math.random() * 2 - 1;
+  AU.brown = c.createBuffer(1, len, c.sampleRate); const b = AU.brown.getChannelData(0); let l = 0; for (let i = 0; i < len; i++){ l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; b[i] = l * 3.5; }
+  const loop = buf => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, Math.random() * 2); return s; };
+  const lfo = (f, depth, target) => { const o = c.createOscillator(); o.frequency.value = f; const g = c.createGain(); g.gain.value = depth; o.connect(g); g.connect(target); o.start(); };
+  const filt = (type, f, q) => { const x = c.createBiquadFilter(); x.type = type; x.frequency.value = f; if (q) x.Q.value = q; return x; };
+  // hiss: rain, vents, rustling leaves
+  const rhp = filt("highpass", 1500), rlp = filt("lowpass", 7000);
+  AU.hiss = c.createGain(); AU.hiss.gain.value = 0;
+  loop(AU.white).connect(rhp); rhp.connect(rlp); rlp.connect(AU.hiss); AU.hiss.connect(AU.muffle);
+  // wind: wandering band of brown noise
+  const wbp = filt("bandpass", 500, 1.2); lfo(0.09, 260, wbp.frequency); lfo(0.23, 90, wbp.frequency);
+  const wmod = c.createGain(); wmod.gain.value = 0.6; lfo(0.07, 0.4, wmod.gain);
+  AU.wind = c.createGain(); AU.wind.gain.value = 0;
+  loop(AU.brown).connect(wbp); wbp.connect(wmod); wmod.connect(AU.wind); AU.wind.connect(AU.muffle);
+  // low: slow swells (sea, river, distant rumble)
+  const slp = filt("lowpass", 420); lfo(0.11, 180, slp.frequency);
+  const smod = c.createGain(); smod.gain.value = 0.55; lfo(0.11, 0.45, smod.gain);
+  AU.low = c.createGain(); AU.low.gain.value = 0;
+  loop(AU.brown).connect(slp); slp.connect(smod); smod.connect(AU.low); AU.low.connect(AU.muffle);
+  // drone: machine hum
+  const dlp = filt("lowpass", 260); AU.drone = c.createGain(); AU.drone.gain.value = 0;
+  [55, 55.6, 110.3].forEach((f, i) => { const o = c.createOscillator(); o.type = i === 2 ? "triangle" : "sawtooth"; o.frequency.value = f; const g = c.createGain(); g.gain.value = i === 2 ? 0.1 : 0.08; o.connect(g); g.connect(dlp); o.start(); });
+  lfo(0.3, 60, dlp.frequency);
+  dlp.connect(AU.drone); AU.drone.connect(AU.muffle);
+  if (G) setEnv(G.scene);
+}
+function setEnv(s){
+  if (!AU.c) return;
+  const e = Object.assign({ hiss: 0, wind: 0, low: 0, drone: 0, muffle: 16000 }, (GAME.env && GAME.env[s]) || {}), t = AU.c.currentTime;
+  // the beds stay quiet: themed one-shot sounds (GAME.ambience) carry the atmosphere
+  ["hiss", "wind", "low", "drone"].forEach(k => AU[k].gain.setTargetAtTime(e[k] * (GAME.bedLevel || 0.3), t, 0.5));
+  AU.muffle.frequency.setTargetAtTime(e.muffle, t, 0.3);
+}
+function tone(f, dur, o = {}){
+  if (!AU.c) return;
+  const c = AU.c, t = c.currentTime + (o.at || 0), osc = c.createOscillator(), g = c.createGain();
+  osc.type = o.type || "sine"; osc.frequency.setValueAtTime(f, t);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.2, t + (o.attack || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g); g.connect(o.dest || AU.sfx); osc.start(t); osc.stop(t + dur + 0.05);
+}
+function burst(dur, o = {}){
+  if (!AU.c) return;
+  const c = AU.c, t = c.currentTime + (o.at || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = o.brown ? AU.brown : AU.white;
+  f.type = o.type || "lowpass"; f.frequency.setValueAtTime(o.f || 1000, t); if (o.q) f.Q.value = o.q;
+  if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.3, t + (o.attack || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(o.dest || AU.sfx); s.start(t, Math.random() * 2); s.stop(t + dur + 0.05);
+}
+const SFX = {
+  pickup(){ tone(660, .12, { type: "triangle", vol: .16 }); tone(990, .2, { type: "triangle", vol: .14, at: .08 }); },
+  select(){ tone(1400, .04, { type: "square", vol: .03 }); },
+  step(){ [0, .2].forEach(a => burst(.08, { f: 260, vol: .4, at: a, brown: true })); },
+  fail(){ tone(150, .14, { type: "square", vol: .05 }); tone(110, .18, { type: "square", vol: .05, at: .1 }); },
+  thump(at = 0){ burst(.2, { f: 180, vol: .55, brown: true, at }); },
+  drawer(){ burst(.3, { type: "bandpass", f: 500, to: 900, q: 2, vol: .25 }); SFX.thump(.28); },
+  unlock(){ tone(240, .06, { type: "square", vol: .1 }); burst(.04, { type: "highpass", f: 3000, vol: .3, at: .02 }); tone(70, .9, { type: "sawtooth", vol: .05, at: .3, to: 50 }); },
+  creak(at = 0){ tone(95, .5, { type: "sawtooth", vol: .06, at, to: 70 }); },
+  crack(at = 0){ burst(.09, { type: "highpass", f: 1200, vol: .5, at }); burst(.12, { f: 400, vol: .3, at, brown: true }); },
+  rustle(){ burst(.4, { type: "bandpass", f: 3000, q: .6, vol: .1, attack: .12 }); },
+  clunk(){ tone(180, .12, { type: "square", vol: .08 }); burst(.12, { f: 600, vol: .35, brown: true }); },
+  bell(at = 0, f = 392){ [1, 2.76, 5.4].forEach((m, i) => tone(f * m, 2.6 / (i + 1), { vol: .07 / (i + 1), at })); },
+  chime(){ [880, 1320, 1760].forEach((f, i) => tone(f, .9, { type: "triangle", vol: .06, at: i * .09 })); },
+  ratchet(){ for (let i = 0; i < 14; i++) burst(.025, { type: "highpass", f: 2000, vol: .25, at: i * .09 }); },
+  beep(f = 880){ tone(f, .09, { type: "square", vol: .05 }); },
+  boop(){ tone(520, .08, { type: "square", vol: .05 }); tone(780, .1, { type: "square", vol: .05, at: .08 }); },
+  denied(){ tone(220, .18, { type: "square", vol: .06 }); tone(165, .3, { type: "square", vol: .06, at: .17 }); },
+  whoosh(){ burst(.5, { type: "bandpass", f: 300, to: 2500, q: .8, vol: .35, attack: .1 }); },
+  spark(){ for (let i = 0; i < 5; i++) burst(.03, { type: "highpass", f: 4000, vol: .3, at: i * .05 + Math.random() * .03 }); },
+  match(){ burst(.06, { type: "highpass", f: 2500, vol: .35 }); burst(.6, { type: "bandpass", f: 500, to: 900, q: .8, vol: .22, at: .05, attack: .08 }); },
+  harp(f, at = 0){ tone(f, 1.4, { type: "triangle", vol: .12, at }); tone(f * 2, .8, { vol: .03, at }); },
+  thunder(delay){ if (delay < .6) burst(.25, { type: "highpass", f: 800, vol: .25, at: delay, dest: AU.muffle }); burst(3.6, { f: 240, to: 55, vol: 1.2, brown: true, at: delay + .05, attack: .15, dest: AU.muffle }); },
+  wave(at = 0){ burst(2.2, { f: 300, to: 1400, vol: .5, brown: true, attack: .7, at }); burst(1.6, { type: "highpass", f: 1800, vol: .12, attack: .5, at: at + .5 }); },
+  owl(at = 0){ tone(392, .35, { vol: .07, at, to: 370, attack: .08 }); tone(370, .55, { vol: .07, at: at + .55, to: 330, attack: .1 }); tone(392, .3, { vol: .05, at: at + 1.3, to: 360, attack: .08 }); },
+  wolf(at = 0){ tone(330, 2.4, { type: "triangle", vol: .05, at, to: 520, attack: .6 }); tone(520, 1.5, { type: "triangle", vol: .04, at: at + 2.2, to: 300, attack: .1 }); },
+  gust(){ burst(3, { type: "bandpass", f: 300, to: 900, q: .7, vol: .35, brown: true, attack: 1.2 }); },
+  groan(at = 0){ tone(48 + Math.random() * 20, 2.5, { type: "sawtooth", vol: .08, at, to: 30, attack: .6 }); tone(90, 1.5, { type: "sawtooth", vol: .03, at: at + .4, to: 70, attack: .3 }); },
+  clank(at = 0){ tone(300 + Math.random() * 200, .6, { type: "triangle", vol: .06, at }); tone(820, .3, { vol: .03, at }); burst(.08, { f: 1200, vol: .25, at }); },
+  static(){ burst(.9, { type: "bandpass", f: 1800, q: 1.5, vol: .12, attack: .05 }); for (let i = 0; i < 4; i++) tone(600 + Math.random() * 600, .1, { type: "square", vol: .02, at: .1 + i * .18 }); },
+  toll(at = 0, n = 1){ for (let i = 0; i < n; i++) SFX.bell(at + i * 2.2, 196); },
+  bark(at = 0){ for (let i = 0; i < 2; i++){ burst(.12, { type: "bandpass", f: 700, q: 2, vol: .3, at: at + i * .3, brown: true }); tone(280, .1, { type: "sawtooth", vol: .04, at: at + i * .3, to: 200 }); } },
+  cart(){ for (let i = 0; i < 12; i++) burst(.05, { f: 400, vol: .2, brown: true, at: i * .28 + Math.random() * .05 }); SFX.creak(.5); SFX.creak(2); },
+  crickets(){ const f = 4200 + Math.random() * 500; for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) tone(f, .03, { vol: .02, at: j * .4 + i * .06 }); },
+  gull(at = 0){ tone(1500, .18, { type: "sawtooth", vol: .05, at, to: 900 }); tone(1300, .24, { type: "sawtooth", vol: .04, at: at + .2, to: 780 }); },
+  hammer(){ [0, .5, 1].forEach(a => { tone(1100, .3, { type: "triangle", vol: .04, at: a }); burst(.04, { type: "highpass", f: 3000, vol: .15, at: a }); }); },
+  drip(){ tone(1400 + Math.random() * 600, .12, { vol: .05, to: 500 }); },
+  alarm(){ for (let i = 0; i < 3; i++){ tone(660, .22, { type: "square", vol: .04, at: i * .5 }); tone(440, .22, { type: "square", vol: .04, at: i * .5 + .25 }); } },
+  win(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 2.6, { type: "triangle", vol: .09, at: .3 + i * .18, attack: .05 })); SFX.bell(.3, 523); },
+  lose(){ tone(110, 3, { type: "sawtooth", vol: .07, to: 40 }); burst(2.6, { f: 500, to: 80, vol: .55, brown: true, at: .2, attack: .05 }); }
+};
+function setMuted(m){
+  AU.muted = m;
+  try { localStorage.setItem("pixel-escapes.muted", m ? "1" : "0"); } catch (e) {}
+  if (AU.c) AU.master.gain.setTargetAtTime(m ? 0 : 0.9, AU.c.currentTime, 0.05);
+  const b = document.getElementById("soundBtn"); if (b) b.textContent = "Sound: " + (m ? "off" : "on");
+}
+document.addEventListener("visibilitychange", () => { if (!AU.c) return; document.hidden ? AU.c.suspend() : AU.c.resume(); });
+
+/* ---------------- state ---------------- */
+const TOTAL = () => GAME.minutes * 60;
+const SAVE_KEY = () => GAME.id + ".save.v1";
+function fresh(){
+  const g = { scene: GAME.start, order: [], time: 0, score: 0, awarded: {}, flags: {}, ev: 0, done: false, won: false, hintsUsed: 0,
+    pz: {}, loc: Object.assign({}, GAME.locs) };
+  Object.keys(g.loc).forEach(id => { if (g.loc[id] === "inv") g.order.push(id); });
+  return g;
+}
+const F = () => G.flags;
+const has = id => G.loc[id] === "inv";
+const at = (id, s) => G.loc[id] === (s || G.scene);
+const val = v => typeof v === "function" ? v() : v;
+function award(k, p){ if (!G.awarded[k]){ G.awarded[k] = 1; G.score += p; hud(); } }
+function msg(t, cls){ $msg.innerHTML = ""; addMsg(t, cls); }
+function addMsg(t, cls){ const p = document.createElement("div"); p.textContent = t; if (cls) p.className = cls; $msg.appendChild(p); $msg.scrollTop = 0; }
+function take(id, text, pts, key){
+  G.loc[id] = "inv"; if (!G.order.includes(id)) G.order.push(id);
+  msg(text || `You take the ${GAME.items[id].name.toLowerCase()}.`);
+  SFX.pickup();
+  if (pts) award(key || id, pts);
+  renderInv();
+}
+function give(id){ G.loc[id] = "inv"; if (!G.order.includes(id)) G.order.push(id); renderInv(); }
+function consume(id){ G.loc[id] = "used"; G.order = G.order.filter(x => x !== id); if (sel === id) sel = null; renderInv(); }
+function item(id){ return GAME.items[id]; }
+
+/* ---------------- navigation ---------------- */
+function go(id){
+  const s = GAME.scenes[id];
+  if (s.dark && !GAME.hasLight()){
+    SFX.fail();
+    return msg(val(s.darkMsg) || "It's pitch black in there. You need a light.");
+  }
+  if (s.canEnter){ const why = s.canEnter(); if (why){ SFX.fail(); return msg(why); } }
+  G.scene = id; sel = null; renderInv(); SFX.step(); setEnv(id);
+  msg(val(s.enter));
+  if (s.onEnter) s.onEnter();
+}
+
+/* ---------------- end states ---------------- */
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function win(text, delay = 5000){
+  if (G.done) return;
+  G.won = true; G.done = true; G.wonAt = T; closePanel(); SFX.win();
+  msg(text);
+  setTimeout(() => endScreen(true), delay);
+}
+function lose(){
+  if (G.done) return;
+  G.done = true; closePanel(); SFX.lose();
+  msg(val(GAME.loseMsg), "storm");
+  setTimeout(() => endScreen(false), 2800);
+}
+function endScreen(won){
+  document.getElementById("endTitle").textContent = val(won ? GAME.winTitle : GAME.loseTitle);
+  document.getElementById("endText").textContent = val(won ? GAME.winText : GAME.loseText);
+  const left = Math.max(0, TOTAL() - G.time);
+  document.getElementById("endScore").textContent = `Score ${G.score}/100 · ${won ? "Time to spare " + fmt(left) + " · " : ""}Rank: ${GAME.rank(G.score, won)}`;
+  const cl = document.getElementById("contLink");
+  if (won && GAME.sequel){ cl.href = GAME.sequel.id + "-" + MODE + ".html"; cl.textContent = "Continue the story: " + GAME.sequel.title + " ▶"; cl.classList.remove("hidden"); }
+  else cl.classList.add("hidden");
+  document.getElementById("end").classList.remove("hidden");
+}
+
+/* ---------------- HUD ---------------- */
+function hintsLeft(){ return GAME.hints === Infinity ? Infinity : Math.max(0, GAME.hints - (G ? G.hintsUsed : 0)); }
+function hud(){
+  document.getElementById("score").textContent = G.score;
+  const left = TOTAL() - G.time;
+  document.getElementById("clock").textContent = G.won ? "--" : fmt(left);
+  document.getElementById("clockwrap").className = left < 180 && !G.won ? "warn" : "";
+  const hb = document.getElementById("hintBtn"), hl = hintsLeft();
+  const t = hl === Infinity ? "Hint" : `Hint (${hl})`;
+  if (hb.textContent !== t) hb.textContent = t;
+}
+
+/* ---------------- inventory UI ---------------- */
+function iconCanvas(id){
+  const c = document.createElement("canvas"); c.width = 12; c.height = 12;
+  const x = c.getContext("2d"), it = item(id), rows = val(it.icon), map = it.iconMap ? it.iconMap() : null;
+  rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") { const col = (map && map[ch]) || PAL[ch]; if (col){ x.fillStyle = col; x.fillRect(i, j, 1, 1); } } }));
+  return c;
+}
+function renderInv(){
+  $inv.innerHTML = "";
+  G.order.forEach(id => {
+    const s = document.createElement("div");
+    s.className = "slot" + (sel === id ? " sel" : "");
+    s.title = item(id).name;
+    s.appendChild(iconCanvas(id));
+    s.addEventListener("click", () => clickItem(id));
+    s.addEventListener("mouseenter", () => { $label.textContent = sel && sel !== id ? `Use ${item(sel).name} on ${item(id).name}` : item(id).name; });
+    s.addEventListener("mouseleave", () => { $label.textContent = ""; });
+    $inv.appendChild(s);
+  });
+  for (let i = G.order.length; i < 6; i++){ const s = document.createElement("div"); s.className = "slot empty"; $inv.appendChild(s); }
+}
+function clickItem(id){
+  audioInit();
+  if (!started || G.done) return;
+  if (sel && sel !== id){
+    const a = sel; sel = null;
+    if (!(GAME.combine && GAME.combine(a, id))){ SFX.fail(); msg("Those don't go together."); }
+    renderInv(); return;
+  }
+  if (sel === id){ sel = null; renderInv(); return msg("You put it away."); }
+  if (item(id).open){ SFX.select(); return openPanel(val(item(id).open)); }
+  sel = id; renderInv(); SFX.select();
+  msg(item(id).name.toUpperCase() + ": " + val(item(id).desc) + "\n\n(Selected. " + (MODE === "mobile" ? "Tap" : "Click") + " something to use it on, or " + (MODE === "mobile" ? "tap" : "click") + " it again to put it away.)");
+}
+
+/* ---------------- close-up puzzles ---------------- */
+const LET = i => String.fromCharCode(65 + ((i % 26) + 26) % 26);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+function spec(){ return panelType ? val(GAME.panels[panelType]) : null; }
+function pstate(name, init){ if (!G.pz[name]) G.pz[name] = init(); return G.pz[name]; }
+function closePanel(){ panelType = null; $panel.classList.add("hidden"); }
+function openPanel(name){
+  panelType = name; $panel.classList.remove("hidden");
+  F()["seen_" + name] = true;
+  const sp = spec(); if (sp.onOpen) sp.onOpen();
+  renderPanel();
+}
+function solvePanel(sp){
+  const st = G.pz[panelType]; if (st) st.solved = true;
+  (sp.sound || SFX.unlock)();
+  sp.onSolve();
+  if (!sp.keepOpen) setTimeout(() => { if (panelType && !G.done) closePanel(); }, 700);
+}
+function isSolved(sp){ return (sp.solved && sp.solved()) || (G.pz[panelType] && G.pz[panelType].solved); }
+const KINDS = {
+  dial: {
+    init: sp => ({ v: Array(sp.count).fill(sp.startAt || 0) }),
+    html: (sp, st) => {
+      const syms = sp.symbols;
+      return (sp.above || "") + '<div class="dials">' + st.v.map((v, i) => `<div class="dial"><button data-i="${i}" data-d="1">▲</button><div class="val"${sp.valStyle ? ` style="${sp.valStyle}"` : ""}>${syms[v]}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join("") + "</div>";
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-i]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      const i = +b.dataset.i, n = sp.symbols.length;
+      st.v[i] = (st.v[i] + +b.dataset.d + n) % n; SFX.select(); renderPanel();
+      if (st.v.map(k => sp.symbols[k]).join("|") === sp.answer.join("|")) solvePanel(sp);
+    }))
+  },
+  keypad: {
+    init: () => ({ v: "" }),
+    html: (sp, st) => (sp.above || "") + `<div class="lcd">${esc(st.v.padEnd(sp.length, "_").split("").join(""))}</div><div class="keys">` +
+      (sp.keys || "123456789C0⏎").split("").map(k => `<button data-k="${k}">${k}</button>`).join("") + "</div>",
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-k]").forEach(b => b.addEventListener("click", () => KINDS.keypad.press(sp, st, b.dataset.k))),
+    press: (sp, st, k) => {
+      if (isSolved(sp) || G.done) return;
+      if (k === "C"){ st.v = ""; SFX.select(); return renderPanel(); }
+      if (k === "⏎"){ if (st.v.length) KINDS.keypad.check(sp, st); return; }
+      if (st.v.length >= sp.length) return;
+      st.v += k; SFX.beep(700 + "0123456789".indexOf(k) * 40); renderPanel();
+      if (st.v.length === sp.length) setTimeout(() => KINDS.keypad.check(sp, st), 250);
+    },
+    check: (sp, st) => {
+      if (st.v === sp.answer) return solvePanel(sp);
+      SFX.denied(); st.v = ""; renderPanel();
+      msg(val(sp.wrong) || "The code is rejected. The display clears.");
+    }
+  },
+  seq: {
+    init: () => ({ v: [] }),
+    html: (sp, st) => {
+      const byId = id => sp.buttons.find(b => b.id === id);
+      return (sp.above || "") +
+        `<div class="seqshow">${[...Array(sp.length)].map((_, i) => { const b = st.v[i] && byId(st.v[i]); return `<span${b && b.color ? ` style="background:${b.color}"` : ""}>${b ? (b.color ? "" : esc(b.short || b.label)) : ""}</span>`; }).join("")}</div>` +
+        `<div class="seqbtns">${sp.buttons.map(b => `<button data-q="${b.id}"${b.color ? ` style="border-color:${b.color};color:${b.color}"` : ""}>${esc(b.label)}</button>`).join("")}</div>` +
+        (sp.noClear ? "" : `<div class="row"><button data-q="__clear">Start over</button></div>`);
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-q]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done || st.busy) return;
+      const id = b.dataset.q;
+      if (id === "__clear"){ st.v = []; SFX.select(); return renderPanel(); }
+      const btn = sp.buttons.find(x => x.id === id);
+      st.v.push(id); (btn.sound || SFX.select)(); renderPanel();
+      if (st.v.length === sp.length){
+        st.busy = true;
+        setTimeout(() => {
+          st.busy = false;
+          if (st.v.join("|") === sp.answer.join("|")) return solvePanel(sp);
+          SFX.fail(); st.v = []; renderPanel();
+          msg(val(sp.wrong) || "Nothing happens. Whatever you did, it wasn't right.");
+        }, 450);
+      }
+    }))
+  },
+  lights: {
+    init: sp => ({ v: sp.start.slice() }),
+    html: (sp, st) => (sp.above || "") + `<div class="grid" style="grid-template-columns:repeat(${sp.size},auto)">` +
+      st.v.map((on, i) => `<button data-l="${i}" class="${on ? "on" : "off"}">${sp.labels ? esc(sp.labels[i]) : ""}</button>`).join("") +
+      `</div><div class="row"><button data-l="reset">Reset</button></div>`,
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-l]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      if (b.dataset.l === "reset"){ st.v = sp.start.slice(); SFX.clunk(); return renderPanel(); }
+      const i = +b.dataset.l, n = sp.size, x = i % n, y = (i / n) | 0;
+      [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < n && yy < n) st.v[yy * n + xx] ^= 1; });
+      SFX.clunk(); renderPanel();
+      if (st.v.every(Boolean)) setTimeout(() => solvePanel(sp), 300);
+    }))
+  },
+  clock: {
+    init: () => ({ h: 12, m: 0 }),
+    html: (sp, st) => {
+      const ha = ((st.h % 12) + st.m / 60) * 30, ma = st.m * 6;
+      const hand = (a, len, w, c) => `<line x1="50" y1="50" x2="${50 + Math.sin(a * Math.PI / 180) * len}" y2="${50 - Math.cos(a * Math.PI / 180) * len}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+      const nums = [...Array(12)].map((_, i) => { const a = (i + 1) * 30 * Math.PI / 180; return `<text x="${50 + Math.sin(a) * 37}" y="${50 - Math.cos(a) * 37 + 3.5}" font-size="9" text-anchor="middle" fill="#2a1d10" font-family="Georgia,serif">${["I","II","III","IIII","V","VI","VII","VIII","IX","X","XI","XII"][i]}</text>`; }).join("");
+      return (sp.above || "") + `<svg class="clockface" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#e8dcc0" stroke="#8a6a22" stroke-width="4"/>${nums}${hand(ha, 22, 3.5, "#2a1d10")}${hand(ma, 33, 2, "#2a1d10")}<circle cx="50" cy="50" r="3" fill="#8a6a22"/></svg>` +
+        `<div class="dials"><button data-c="h-1">◀ Hour</button><button data-c="h1">Hour ▶</button><button data-c="m-5">◀ Minute</button><button data-c="m5">Minute ▶</button></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-c]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      const k = b.dataset.c[0], d = +b.dataset.c.slice(1);
+      if (k === "h") st.h = ((st.h - 1 + d + 12) % 12) + 1;
+      else { st.m += d; if (st.m >= 60){ st.m = 0; st.h = (st.h % 12) + 1; } if (st.m < 0){ st.m = 55; st.h = ((st.h + 10) % 12) + 1; } }
+      SFX.ratchet && burst(.03, { type: "highpass", f: 2500, vol: .2 }); renderPanel();
+      if (st.h === sp.answer[0] && st.m === sp.answer[1]) setTimeout(() => solvePanel(sp), 350);
+    }))
+  },
+  choice: {
+    init: () => ({}),
+    html: sp => (sp.above || "") + `<div class="choices">${sp.options.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join("")}</div>`,
+    bind: sp => $pbody.querySelectorAll("button[data-o]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      if (+b.dataset.o === sp.answer) return solvePanel(sp);
+      SFX.fail(); if (sp.onWrong) sp.onWrong(+b.dataset.o);
+    }))
+  },
+  terminal: {
+    init: sp => ({ lines: [val(sp.banner) || ""] }),
+    html: (sp, st) => `<div class="term"><div class="out">${esc(st.lines.join("\n"))}</div><form><span>${esc(val(sp.prompt) || ">")}</span><input autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Command"></form></div>`,
+    bind: (sp, st) => {
+      const out = $pbody.querySelector(".out"), inp = $pbody.querySelector("input");
+      out.scrollTop = out.scrollHeight;
+      $pbody.querySelector("form").addEventListener("submit", e => {
+        e.preventDefault();
+        const cmd = inp.value.trim(); if (!cmd || G.done) return;
+        st.lines.push((val(sp.prompt) || ">") + " " + cmd);
+        if (cmd.toLowerCase() === "clear") st.lines = [];
+        else { const o = sp.handle(cmd); if (o) st.lines.push(o); }
+        if (st.lines.length > 200) st.lines = st.lines.slice(-200);
+        SFX.beep(1200);
+        if (panelType) { renderPanel(); const i2 = $pbody.querySelector("input"); if (i2) i2.focus(); }
+      });
+      if (MODE === "desktop") setTimeout(() => inp.focus(), 30);
+    }
+  },
+  wheel: {
+    init: () => ({ shift: 0 }),
+    html: (sp, st) => {
+      const step = 360 / 26;
+      const ring = (R, cls) => `<div class="ring ${cls}"${cls === "inner" ? ` style="transform:rotate(${st.shift * step}deg)"` : ""}>` +
+        [...Array(26)].map((_, i) => `<span style="transform:rotate(${i * step}deg) translateY(-${R}px)">${LET(i)}</span>`).join("") + "</div>";
+      return (sp.above || "") + `<div class="wheel">${ring(82, "outer")}${ring(51, "inner")}<div class="hub"></div><div class="mark"></div></div>
+        <div class="dials"><button data-s="-1">◀ Turn</button><div class="pnote" style="min-width:10rem">Inner <b style="color:#ffe08a">A</b> sits under outer <b style="color:#ffe08a">${LET(st.shift)}</b></div><button data-s="1">Turn ▶</button></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-s]").forEach(b => b.addEventListener("click", () => { st.shift = (st.shift + +b.dataset.s + 26) % 26; SFX.select(); renderPanel(); }))
+  },
+  pages: {
+    init: () => ({ p: 0 }),
+    html: (sp, st) => `<div class="page">${sp.pages[st.p]}</div><div class="pager"><button data-p="-1"${st.p ? "" : " disabled"}>◀ Prev</button><span class="pnote">Page ${st.p + 1} of ${sp.pages.length}</span><button data-p="1"${st.p < sp.pages.length - 1 ? "" : " disabled"}>Next ▶</button></div>`,
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-p]").forEach(b => b.addEventListener("click", () => { st.p = Math.max(0, Math.min(sp.pages.length - 1, st.p + +b.dataset.p)); SFX.rustle(); renderPanel(); }))
+  },
+  info: { init: () => ({}), html: sp => val(sp.html), bind: () => {} },
+
+  /* sliding picture puzzle: sp.size (3 or 4), sp.picture() returns an SVG string, sp.px tile size */
+  slide: {
+    init: sp => {
+      const n = sp.size, N = n * n, t = [...Array(N).keys()];
+      let b = N - 1, last = -1, seed = sp.seed || 12345;
+      for (let k = 0; k < (sp.shuffle || 90); k++){
+        const nb = slideNeighbours(b, n).filter(x => x !== last);
+        seed = (seed * 16807) % 2147483647;
+        const m = nb[seed % nb.length]; t[b] = t[m]; t[m] = N - 1; last = b; b = m;
+      }
+      return { t, moves: 0 };
+    },
+    html: (sp, st) => {
+      const n = sp.size, px = sp.px || 70, url = svgURL(val(sp.picture)), N = n * n;
+      const tiles = st.t.map((k, i) => k === N - 1 && !isSolved(sp)
+        ? `<div class="stile blank"></div>`
+        : `<button class="stile" data-s="${i}" aria-label="Tile ${k + 1}" style="background-image:${url};background-size:${n * px}px ${n * px}px;background-position:${-(k % n) * px}px ${-((k / n) | 0) * px}px">${sp.numbers ? `<span>${k + 1}</span>` : ""}</button>`).join("");
+      return (sp.above || "") + `<div class="slidewrap"><div class="slide" style="grid-template-columns:repeat(${n},${px}px);grid-auto-rows:${px}px">${tiles}</div>` +
+        (sp.preview === false ? "" : `<div class="slideref"><div class="pnote">Picture</div><div style="width:${n * 22}px;height:${n * 22}px;background-image:${url};background-size:cover;border:2px solid #8a6a22"></div><div class="pnote">Moves: ${st.moves}</div></div>`) +
+        `</div><div class="row"><button data-s="reset">Shuffle again</button></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-s]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      const n = sp.size, N = n * n;
+      if (b.dataset.s === "reset"){ Object.assign(st, KINDS.slide.init(sp)); SFX.rustle(); return renderPanel(); }
+      const i = +b.dataset.s, blank = st.t.indexOf(N - 1);
+      if (!slideNeighbours(blank, n).includes(i)){ SFX.select(); return; }
+      st.t[blank] = st.t[i]; st.t[i] = N - 1; st.moves++;
+      (sp.moveSound || SFX.clunk)(); renderPanel();
+      if (st.t.every((k, j) => k === j)) setTimeout(() => solvePanel(sp), 300);
+    }))
+  },
+
+  /* maze: sp.map is an array of strings. # wall, . floor, S start, E exit; other letters are
+     marks described in sp.marks = { X: { color, label, take() } } or doors in sp.doors = { D: () => "why blocked" | null } */
+  maze: {
+    init: sp => { let p = null; sp.map.forEach((row, y) => { const x = row.indexOf("S"); if (x >= 0) p = { x, y }; }); return { x: p.x, y: p.y, got: {}, seen: {} }; },
+    html: (sp, st) => {
+      const m = sp.map, c = sp.cell || 20, w = m[0].length * c, h = m.length * c, fog = sp.fog;
+      if (fog) for (let y = st.y - fog; y <= st.y + fog; y++) for (let x = st.x - fog; x <= st.x + fog; x++) st.seen[x + "," + y] = 1;
+      let cells = "";
+      m.forEach((row, y) => [...row].forEach((ch, x) => {
+        const key = x + "," + y, vis = !fog || st.seen[key] || isSolved(sp);
+        if (!vis){ cells += `<rect x="${x * c}" y="${y * c}" width="${c}" height="${c}" fill="#020304"/>`; return; }
+        const near = !fog || (Math.abs(x - st.x) <= fog && Math.abs(y - st.y) <= fog);
+        const wall = ch === "#";
+        cells += `<rect x="${x * c}" y="${y * c}" width="${c}" height="${c}" fill="${wall ? (sp.wall || "#3a3a44") : (sp.floor || "#141820")}" opacity="${near ? 1 : 0.45}"/>`;
+        const mark = sp.marks && sp.marks[ch], door = sp.doors && sp.doors[ch];
+        if (ch === "E") cells += `<rect x="${x * c + 3}" y="${y * c + 3}" width="${c - 6}" height="${c - 6}" fill="${sp.exitColor || "#3dff90"}"/>`;
+        else if (mark && !st.got[key]) cells += `<circle cx="${x * c + c / 2}" cy="${y * c + c / 2}" r="${c / 3.2}" fill="${mark.color || "#ffe08a"}"/>`;
+        else if (door && !(door.open && door.open())) cells += `<rect x="${x * c + 2}" y="${y * c + 2}" width="${c - 4}" height="${c - 4}" fill="${door.color || "#8a5a2a"}" stroke="#2a1d10"/>`;
+      }));
+      cells += `<circle cx="${st.x * c + c / 2}" cy="${st.y * c + c / 2}" r="${c / 2.6}" fill="${sp.player || "#f0b44c"}" stroke="#000"/>`;
+      return (sp.above || "") + `<div class="mazewrap"><svg class="maze" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${cells}</svg>` +
+        `<div class="pad"><span></span><button data-m="0,-1" aria-label="Up">▲</button><span></span><button data-m="-1,0" aria-label="Left">◀</button><span></span><button data-m="1,0" aria-label="Right">▶</button><span></span><button data-m="0,1" aria-label="Down">▼</button><span></span></div></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-m]").forEach(b => b.addEventListener("click", () => { const [dx, dy] = b.dataset.m.split(",").map(Number); KINDS.maze.move(sp, st, dx, dy); })),
+    move: (sp, st, dx, dy) => {
+      if (isSolved(sp) || G.done) return;
+      const x = st.x + dx, y = st.y + dy, row = sp.map[y], ch = row && row[x];
+      if (!ch || ch === "#"){ SFX.thump(); return; }
+      const door = sp.doors && sp.doors[ch];
+      if (door && !(door.open && door.open())){ SFX.fail(); msg(val(door.msg) || "Something blocks the way."); return; }
+      st.x = x; st.y = y; (sp.stepSound || SFX.select)();
+      // glide: keep going straight along a plain corridor, stopping at junctions, corners, doors and marks
+      const cell = (cx, cy) => (sp.map[cy] || "")[cx];
+      const special = (cx, cy) => { const c2 = cell(cx, cy); return c2 === "E" || (sp.marks && sp.marks[c2] && !st.got[cx + "," + cy]); };
+      for (let n = 0; sp.glide !== false && n < 80 && !special(st.x, st.y); n++){
+        const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([ax, ay]) => !(ax === -dx && ay === -dy) && cell(st.x + ax, st.y + ay) && cell(st.x + ax, st.y + ay) !== "#");
+        if (open.length !== 1 || open[0][0] !== dx || open[0][1] !== dy) break;
+        const nd = sp.doors && sp.doors[cell(st.x + dx, st.y + dy)];
+        if (nd && !(nd.open && nd.open())) break;
+        st.x += dx; st.y += dy;
+        if (sp.fog) for (let yy = st.y - sp.fog; yy <= st.y + sp.fog; yy++) for (let xx = st.x - sp.fog; xx <= st.x + sp.fog; xx++) st.seen[xx + "," + yy] = 1;
+      }
+      const key = st.x + "," + st.y, ch2 = cell(st.x, st.y), mark = sp.marks && sp.marks[ch2];
+      if (mark && !st.got[key]){ st.got[key] = 1; mark.take && mark.take(); }
+      renderPanel();
+      if (ch2 === "E") setTimeout(() => solvePanel(sp), 250);
+    }
+  },
+
+  /* overlay: a see-through sheet (sp.sheet, SVG) moved and turned over a picture (sp.base, SVG)
+     until it lines up. sp.w, sp.h size; sp.step pixels per move; sp.answer [x, y, turns]; sp.start [x, y, turns] */
+  overlay: {
+    init: sp => { const s = sp.start || [0, 0, 0]; return { x: s[0], y: s[1], r: s[2] || 0 }; },
+    html: (sp, st) => {
+      const step = sp.step || 20;
+      return (sp.above || "") + `<div class="ovwrap" style="width:${sp.w}px;height:${sp.h}px">` +
+        `<div class="ovbase">${val(sp.base)}</div>` +
+        `<div class="ovsheet" style="transform:translate(${st.x * step}px,${st.y * step}px) rotate(${st.r * 90}deg)">${val(sp.sheet)}</div></div>` +
+        `<div class="ovpad"><button data-o="-1,0,0" aria-label="Slide left">◀</button><button data-o="0,-1,0" aria-label="Slide up">▲</button><button data-o="0,1,0" aria-label="Slide down">▼</button><button data-o="1,0,0" aria-label="Slide right">▶</button>` +
+        (sp.rotate ? `<button data-o="0,0,-1" aria-label="Turn left">⟲</button><button data-o="0,0,1" aria-label="Turn right">⟳</button>` : "") + `</div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-o]").forEach(b => b.addEventListener("click", () => { const [dx, dy, dr] = b.dataset.o.split(",").map(Number); KINDS.overlay.move(sp, st, dx, dy, dr); })),
+    move: (sp, st, dx, dy, dr) => {
+      if (isSolved(sp) || G.done) return;
+      const lim = sp.range || 4;
+      st.x = Math.max(-lim, Math.min(lim, st.x + dx)); st.y = Math.max(-lim, Math.min(lim, st.y + dy)); st.r = (st.r + dr + 4) % 4;
+      SFX.rustle(); renderPanel();
+      const a = sp.answer;
+      if (st.x === a[0] && st.y === a[1] && st.r % 4 === (a[2] || 0)) setTimeout(() => solvePanel(sp), 400);
+    }
+  }
+};
+function slideNeighbours(i, n){ const x = i % n, y = (i / n) | 0, out = []; if (x > 0) out.push(i - 1); if (x < n - 1) out.push(i + 1); if (y > 0) out.push(i - n); if (y < n - 1) out.push(i + n); return out; }
+// single-quoted so it can sit inside a double-quoted style="" attribute
+function svgURL(svg){ return `url('data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29")}')`; }
+function renderPanel(){
+  if (!panelType) return;
+  const sp = spec(), K = KINDS[sp.kind], st = pstate(panelType, () => K.init(sp));
+  let h = sp.title ? `<div class="ptitle">${esc(val(sp.title))}</div>` : "";
+  if (isSolved(sp) && sp.solvedHtml) h += val(sp.solvedHtml);
+  else h += K.html(sp, st);
+  if (sp.note) h += `<div class="pnote">${val(sp.note)}</div>`;
+  $pbody.innerHTML = h;
+  if (!(isSolved(sp) && sp.solvedHtml)) K.bind(sp, st);
+  if (sp.after) sp.after();
+  // shrink the close-up to fit the stage, whatever the window size
+  $pbody.style.transform = "none";
+  if (sp.kind === "terminal"){
+    const term = $pbody.querySelector(".term");
+    if (term){ term.style.width = Math.min(MODE === "desktop" ? 760 : 560, $panel.clientWidth - 24) + "px"; term.style.height = Math.max(160, Math.min(MODE === "desktop" ? 520 : 330, $panel.clientHeight - 90)) + "px"; }
+  } else {
+    const s = Math.min(MODE === "desktop" ? 2.4 : 1.6, ($panel.clientHeight - 70) / $pbody.offsetHeight, ($panel.clientWidth - 24) / $pbody.offsetWidth);
+    $pbody.style.transform = `translateY(12px) scale(${s})`;
+  }
+}
+document.getElementById("panelClose").addEventListener("click", closePanel);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") return closePanel();
+  if (panelType && e.target.tagName !== "INPUT"){
+    const sp = spec();
+    if (sp && sp.kind === "keypad"){
+      const keys = sp.keys || "123456789C0⏎";
+      let k = e.key.toUpperCase();
+      if (k === "ENTER") k = "⏎"; if (k === "BACKSPACE") k = "C";
+      if (keys.includes(k)){ e.preventDefault(); KINDS.keypad.press(sp, G.pz[panelType], k); }
+    }
+    const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }[e.key];
+    if (sp && dir && sp.kind === "maze"){ e.preventDefault(); KINDS.maze.move(sp, G.pz[panelType], dir[0], dir[1]); }
+    if (sp && dir && sp.kind === "overlay" && e.key.startsWith("Arrow")){ e.preventDefault(); KINDS.overlay.move(sp, G.pz[panelType], dir[0], dir[1], 0); }
+  }
+});
+
+/* ---------------- canvas input (mouse and touch) ---------------- */
+function toScene(e){ const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * W / b.width, y: (e.clientY - b.top) * H / b.height }; }
+function hots(){ return GAME.scenes[G.scene].hot().filter(Boolean); }
+function hit(x, y){ return hots().find(h => x >= h.r[0] && x < h.r[0] + h.r[2] && y >= h.r[1] && y < h.r[1] + h.r[3]); }
+function hoverAt(p){
+  mouse.x = p.x; mouse.y = p.y; mouse.in = true;
+  const h = started && !G.done ? hit(p.x, p.y) : null;
+  cv.style.cursor = h ? "pointer" : "crosshair";
+  $label.textContent = h ? (sel ? `Use ${item(sel).name} on ${h.label}` : (h.nav ? "→ " : "") + h.label) : (sel ? `Use ${item(sel).name} on…` : " ");
+  return h;
+}
+cv.addEventListener("pointerdown", e => {
+  if (!G) return;
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  const p = toScene(e); pdown = { x: p.x, y: p.y, moved: false }; hoverAt(p);
+});
+cv.addEventListener("pointermove", e => {
+  if (!G) return;
+  if (e.pointerType === "mouse" || pdown){
+    const p = toScene(e); hoverAt(p);
+    if (pdown && Math.hypot(p.x - pdown.x, p.y - pdown.y) > 5) pdown.moved = true;
+  }
+});
+cv.addEventListener("pointerup", e => {
+  if (!pdown) return;
+  const moved = pdown.moved; pdown = null;
+  if (!moved || e.pointerType === "mouse") act(toScene(e));
+});
+cv.addEventListener("pointercancel", () => { pdown = null; });
+cv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !pdown){ mouse.in = false; $label.textContent = sel ? `Use ${item(sel).name} on…` : ""; } });
+cv.addEventListener("contextmenu", e => { e.preventDefault(); if (sel){ sel = null; renderInv(); } });
+function act(p){
+  audioInit();
+  if (!started || G.done) return;
+  mouse.x = p.x; mouse.y = p.y; mouse.in = true;
+  const h = hit(p.x, p.y);
+  if (h) $label.textContent = (sel ? `${item(sel).name} → ` : h.nav ? "→ " : "") + h.label;
+  if (sel){
+    const id = sel; sel = null; renderInv();
+    if (!h) return msg("You put it away.");
+    if (h.use && h.use(id)) return;
+    SFX.fail();
+    return msg(`Using the ${item(id).name.toLowerCase()} on that does nothing.`);
+  }
+  if (h) h.click();
+}
+
+/* ---------------- buttons ---------------- */
+function hint(){
+  const hl = hintsLeft();
+  if (hl <= 0) return msg("You're out of hints on " + GAME.difficulty + ". You're on your own now.");
+  if (GAME.hints !== Infinity) G.hintsUsed++;
+  msg("Hint: " + GAME.hint() + (GAME.hints !== Infinity ? `\n(${hintsLeft()} hint${hintsLeft() === 1 ? "" : "s"} left.)` : ""));
+  hud();
+}
+const HELP_DESKTOP = "HOW TO PLAY\n• Point at things to see what they are. Click to look at or take them.\n• Labels starting with → lead somewhere else.\n• SHOW outlines everything you can click: amber for things, blue for ways out.\n• Click an item in your bag to select it, then click something in the picture (or another item) to use it. Right-click to cancel.\n• Some items (books, notes) open up when clicked.\n• In dark places, your light follows the pointer.\n• M toggles sound. Esc closes a close-up.";
+const HELP_MOBILE = "HOW TO PLAY\n• Tap things to look at or take them.\n• Drag your finger over the picture to see what's what without acting. Labels starting with → lead somewhere else.\n• SHOW outlines everything you can touch: amber for things, blue for ways out.\n• Tap an item in your bag to select it, then tap something in the picture (or another item) to use it. Tap empty space to cancel.\n• Some items (books, notes) open up when tapped.\n• In dark places, drag your finger to move your light.\n• On iPhone, the silent switch also mutes the game.";
+const ACTIONS = {
+  hint: () => started && !G.done && hint(),
+  help: () => msg((MODE === "mobile" ? HELP_MOBILE : HELP_DESKTOP) + "\n• Difficulty: " + GAME.difficulty + ". " + (GAME.hints === Infinity ? "Unlimited hints." : GAME.hints + " hints in total.")),
+  show: () => { if (!started || G.done) return; showHotUntil = T + 2.5; SFX.select(); },
+  save: () => { if (!started) return; try { localStorage.setItem(SAVE_KEY(), JSON.stringify(G)); msg("Game saved in this browser."); } catch (e) { msg("Couldn't save: this browser is blocking storage."); } },
+  load: () => {
+    let s = null; try { s = localStorage.getItem(SAVE_KEY()); } catch (e) {}
+    if (!s) return msg("No saved game found.");
+    G = JSON.parse(s); G.wonAt = T; sel = null; started = true; audioInit(); setEnv(G.scene); hideOverlays(); renderInv(); hud();
+    if (GAME.onLoad) GAME.onLoad();
+    msg("Game restored. " + val(GAME.scenes[G.scene].enter));
+  },
+  restart: () => newGame(),
+  sound: () => { audioInit(); setMuted(!AU.muted); }
+};
+document.addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.metaKey && e.target.tagName !== "INPUT"){ audioInit(); setMuted(!AU.muted); } });
+document.querySelectorAll("#btns button").forEach(b => b.addEventListener("click", () => ACTIONS[b.dataset.a]()));
+function hideOverlays(){ closePanel(); document.getElementById("title").classList.add("hidden"); document.getElementById("end").classList.add("hidden"); }
+function newGame(){
+  G = fresh(); sel = null; started = true; audioInit(); setEnv(G.scene); hideOverlays(); renderInv(); hud();
+  msg(val(GAME.scenes[G.scene].enter) + (GAME.startMsg ? "\n\n" + val(GAME.startMsg) : ""));
+}
+
+/* ---------------- render loop ---------------- */
+function darkness(){
+  const img = ctx.getImageData(0, 0, W, H), d = img.data, tint = GAME.lightTint || [1.12, 1, 0.82];
+  const cx = mouse.in ? mouse.x : 80, cy = mouse.in ? mouse.y : 64, rad = (GAME.lightRadius || 44) + Math.sin(T * 9) * 1.2 + Math.sin(T * 23) * 0.6;
+  const amb = GAME.darkAmbient || 0.2;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    const dist = Math.hypot(x - cx, y - cy);
+    const f = dist < rad * 0.55 ? 1 : dist < rad * 0.8 ? 0.72 : dist < rad ? ((x + y) & 1 ? 0.35 : 0.5) : amb;
+    const i = (y * W + x) * 4;
+    d[i] = Math.min(255, d[i] * f * tint[0]); d[i + 1] = Math.min(255, d[i + 1] * f * tint[1]); d[i + 2] = Math.min(255, d[i + 2] * f * tint[2]);
+  }
+  ctx.putImageData(img, 0, 0);
+}
+const AMB = [];
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; T += dt;
+  if (G){
+    if (started && !G.done && !document.hidden){
+      G.time += dt;
+      const ev = GAME.events || [];
+      while (G.ev < ev.length && G.time >= ev[G.ev][0]){ addMsg(ev[G.ev][1], "storm"); G.ev++; (GAME.eventSfx || SFX.bell)(); }
+      if (G.time >= TOTAL()) lose();
+      hud();
+    }
+    const s = GAME.scenes[G.scene];
+    s.draw();
+    if (s.dark) darkness();
+    if (started && !document.hidden){
+      if (GAME.lightning){
+        nextFlash -= dt;
+        if (nextFlash <= 0){ flash = 0.18; nextFlash = 8 + Math.random() * 12; SFX.thunder(0.3 + Math.random() * 1.8); }
+      }
+      if (GAME.tick) GAME.tick(dt);
+      (GAME.ambience || []).forEach((a, i) => {
+        if (AMB[i] == null) AMB[i] = a.every[0] * Math.random() + 2;
+        AMB[i] -= dt;
+        if (AMB[i] > 0) return;
+        AMB[i] = a.every[0] + Math.random() * (a.every[1] - a.every[0]);
+        const sc = a.scenes;
+        if (sc && !(sc === "outdoor" ? s.outdoor : sc === "indoor" ? !s.outdoor : sc.includes(G.scene))) return;
+        if (a.flash && s.outdoor) flash = 0.18;
+        a.play(s);
+      });
+    }
+    if (flash > 0){ flash -= dt; if (s.outdoor){ ctx.fillStyle = "rgba(190,205,255,0.22)"; ctx.fillRect(0, 0, W, H); } }
+    if (started && T < showHotUntil){
+      const a = 0.55 + 0.45 * Math.sin(T * 9);
+      ctx.lineWidth = 1;
+      hots().forEach(h => {
+        ctx.strokeStyle = h.nav ? `rgba(143,200,230,${a})` : `rgba(255,200,90,${a})`;
+        ctx.strokeRect(h.r[0] + 0.5, h.r[1] + 0.5, h.r[2] - 1, h.r[3] - 1);
+      });
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function fit(){
+  const vw = window.innerWidth, vh = window.innerHeight;
+  if (MODE === "mobile"){
+    const land = vw > vh && vh < 600;
+    document.body.classList.toggle("land", land);
+    let w = land ? Math.min((vh - 44) * W / H, vw * 0.58) : Math.min(vw - 24, Math.max(280, (vh - 340) * W / H), 900);
+    if (w >= 480) w = Math.floor(w / W) * W;
+    w = Math.max(160, Math.floor(w));
+    cv.style.width = w + "px"; cv.style.height = Math.round(w * H / W) + "px";
+  } else {
+    const wide = vw >= 900;
+    document.body.classList.toggle("wide", wide);
+    let h;
+    if (wide){
+      h = Math.min(vh - 60, (vw - 420) * H / W);
+      h = Math.max(H * 2, Math.floor(h / 4) * 4);
+      document.getElementById("game").style.width = "";
+    } else {
+      h = Math.max(H * 2, Math.min((vw - 40) * H / W, vh - 300));
+      document.getElementById("game").style.width = Math.max(h * W / H + 24, 340) + "px";
+    }
+    cv.style.height = Math.round(h) + "px"; cv.style.width = Math.round(h * W / H) + "px";
+  }
+  if (panelType) renderPanel();
+}
+
+/* ---------------- boot ---------------- */
+function boot(){
+  document.body.classList.add(MODE);
+  if (GAME.accent) document.documentElement.style.setProperty("--amber", GAME.accent);
+  if (GAME.palette) Object.assign(PAL, GAME.palette);
+  document.title = GAME.title + (MODE === "mobile" ? " (mobile)" : "");
+  document.getElementById("hudTitle").textContent = GAME.title;
+  document.getElementById("hudDiff").textContent = GAME.difficulty;
+  document.getElementById("clockLabel").textContent = GAME.clockLabel;
+  const hintTxt = GAME.hints === Infinity ? "unlimited hints" : GAME.hints + " hints";
+  const how = MODE === "mobile"
+    ? "Tap things to look and take. Drag your finger to explore" + (GAME.darkScenes ? " (and to move your light in the dark)" : "") + ". Tap SHOW to reveal everything you can touch.<br>Tap an item in your bag, then tap something to use it on."
+    : "Point at things to see what they are. Click to look and take. SHOW outlines everything you can click.<br>Click an item in your bag, then click something to use it on.";
+  document.getElementById("title").innerHTML =
+    `<h1>${GAME.title}</h1><h2>${GAME.subtitle}</h2>` +
+    `<div class="diff">${GAME.difficulty} · ${GAME.minutes} min · ${hintTxt}</div>` +
+    GAME.intro.map(p => `<p>${p}</p>`).join("") +
+    `<p class="how">${how}<br>${GAME.goal}</p>` +
+    `<div class="row"><button id="begin">Begin</button><button id="cont" class="hidden">Continue saved game</button><a href="${GAME.home || "index.html"}">All games</a></div>`;
+  if (GAME.home) document.querySelectorAll('#end a[href="index.html"]').forEach(a => a.href = GAME.home);
+  document.getElementById("begin").addEventListener("click", newGame);
+  document.getElementById("cont").addEventListener("click", ACTIONS.load);
+  document.getElementById("again").addEventListener("click", newGame);
+  try { if (localStorage.getItem(SAVE_KEY())) document.getElementById("cont").classList.remove("hidden"); } catch (e) {}
+  $label.textContent = MODE === "mobile" ? "Drag a finger to look · tap to act" : "";
+  setMuted(AU.muted);
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", () => setTimeout(fit, 250));
+  fit();
+  G = fresh(); renderInv(); hud();
+  requestAnimationFrame(frame);
+}
+
+</script>
+<script>
+/* =============================================================
+   THE WREN CIPHER, PART 2: THE MERCY LETTER  (Expert)
+   Wren's letter to his sister leads to Saltmere, the harbour town
+   where Mercy Wren kept watch. Victor Crane is close behind.
+   (Josiah and Mercy Wren and Saltmere are fictional.)
+   ============================================================= */
+function nightHarbourSky(h){
+  grad(0, h, ["#05070f", "#0a0f22", "#111a36", "#1a2448"]);
+  stars(40, 0, 0, W, h * 0.7, 8);
+  circle(134, 12, 5, "#e8e8d8"); circle(132, 11, 4, "#0a0f22");
+}
+function waterBand(y, h){
+  r(0, y, W, h, "#0c1830");
+  for (let j = 0; j < h; j += 2) for (let x = 0; x < W; x += 9){ const o = Math.sin(T * 1.4 + x * 0.3 + j) * 2; r(x + o, y + j, 4, 1, j % 4 ? "#1a2a4a" : "#24406a"); }
+}
+function clap(x, y, w, h, base, ln){ r(x, y, w, h, base); for (let j = y + 2; j < y + h; j += 3) r(x, j, w, 1, ln); }
+function lit(x, y, on){ r(x, y, 6, 7, on ? (Math.sin(T * 3 + x) > -0.7 ? "#e0a050" : "#c08040") : "#141a2a"); r(x + 2, y, 1, 7, "#2a2018"); r(x, y + 3, 6, 1, "#2a2018"); }
+function roof(cx, y0, y1, slope, c){ span(y0, y1, y => cx - (y - y0) * slope, y => cx + (y - y0) * slope, c); }
+function woodRoom(){ r(0, 0, W, 92, "#3a2a1c"); for (let x = 0; x < W; x += 12) r(x, 0, 1, 92, "#2e2116"); r(0, 92, W, 28, "#2a1c12"); for (let y = 94; y < H; y += 4) r(0, y, W, 1, "#21160e"); }
+
+/* signal flags (International Code style), as SVG and as pixels */
+const FLAGS = {
+  A: [["W", 0, 0, .5, 1], ["#1e4fa8", .5, 0, .5, 1]],
+  B: [["#c8202a", 0, 0, 1, 1]],
+  C: [["#1e4fa8", 0, 0, 1, .2], ["W", 0, .2, 1, .2], ["#c8202a", 0, .4, 1, .2], ["W", 0, .6, 1, .2], ["#1e4fa8", 0, .8, 1, .2]],
+  D: [["#f2c418", 0, 0, 1, 1], ["#1e4fa8", 0, .25, 1, .5]],
+  E: [["#1e4fa8", 0, 0, 1, .5], ["#c8202a", 0, .5, 1, .5]],
+  L: [["#f2c418", 0, 0, .5, .5], ["#111", .5, 0, .5, .5], ["#111", 0, .5, .5, .5], ["#f2c418", .5, .5, .5, .5]],
+  N: "checker",
+  R: [["#c8202a", 0, 0, 1, 1], ["#f2c418", .42, 0, .16, 1], ["#f2c418", 0, .4, 1, .2]],
+  S: [["W", 0, 0, 1, 1], ["#1e4fa8", .3, .3, .4, .4]],
+  T: [["#c8202a", 0, 0, .34, 1], ["W", .34, 0, .33, 1], ["#1e4fa8", .67, 0, .33, 1]],
+  Y: "diag"
+};
+function flagSVG(L, w = 54, h = 36){
+  const f = FLAGS[L], col = c => c === "W" ? "#f4f0e4" : c;
+  let body = "";
+  if (f === "checker") for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) body += `<rect x="${i * w / 4}" y="${j * h / 4}" width="${w / 4}" height="${h / 4}" fill="${(i + j) % 2 ? "#f4f0e4" : "#1e4fa8"}"/>`;
+  else if (f === "diag"){ body = `<rect width="${w}" height="${h}" fill="#f2c418"/>`; for (let k = -4; k < 8; k += 2) body += `<polygon points="${k * w / 6},${h} ${(k + 1) * w / 6},${h} ${(k + 1) * w / 6 + h},0 ${k * w / 6 + h},0" fill="#c8202a"/>`; }
+  else body = f.map(([c, x, y, ww, hh]) => `<rect x="${x * w}" y="${y * h}" width="${ww * w}" height="${hh * h}" fill="${col(c)}"/>`).join("");
+  const tail = (L === "A" || L === "B") ? `<polygon points="${w},0 ${w * .72},${h / 2} ${w},${h}" fill="#e8e0cc"/>` : "";
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="display:block;overflow:hidden"><defs><clipPath id="fc${L}"><rect width="${w}" height="${h}"/></clipPath></defs><g clip-path="url(#fc${L})">${body}</g>${tail}<rect width="${w}" height="${h}" fill="none" stroke="#2a1d10" stroke-width="1.5"/></svg>`;
+}
+function flagPix(L, x, y){
+  const w = 9, h = 6, f = FLAGS[L];
+  const wave = Math.round(Math.sin(T * 3 + y * 0.2));
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){
+    let c;
+    if (f === "checker") c = ((i * 4 / w | 0) + (j * 4 / h | 0)) % 2 ? "#f4f0e4" : "#1e4fa8";
+    else if (f === "diag") c = ((i + (h - j)) >> 1) % 2 ? "#c8202a" : "#f2c418";
+    else { const u = (i + .5) / w, v = (j + .5) / h; f.forEach(([cc, fx, fy, fw, fh]) => { if (u >= fx && u < fx + fw && v >= fy && v < fy + fh) c = cc === "W" ? "#f4f0e4" : cc; }); }
+    if (c) r(x + i, y + j + (i > 4 ? wave : 0), 1, 1, c);
+  }
+}
+const HOIST = ["T", "A", "L", "L", "Y"];
+const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+/* Mercy's slate: the wheels hold the watchword and the slate does the decoding */
+const SLATE = "GQMPE";
+function slateKey(){ const st = pstate("slate", () => ({})); if (!st.k) st.k = [0, 0, 0, 0, 0]; return st.k; }
+function slateText(){ const k = slateKey(); return [...SLATE].map((ch, i) => LET((ch.charCodeAt(0) - 65 - k[i] + 26) % 26)).join(""); }
+const STARS = ["Polaris", "Arcturus", "Vega", "Altair", "Deneb", "Sirius"];
+
+function starChartSVG(){
+  const pts = [[150, 40, "1"], [52, 170, "2"], [208, 120, "3"], [240, 230, "4"], [282, 92, "5"], [70, 262, "6"]];
+  const lines = [[[150, 40], [132, 62], [118, 74], [100, 70]], [[208, 120], [200, 140], [220, 146], [208, 120]], [[282, 92], [262, 134], [244, 170]], [[236, 120], [262, 134], [290, 150]], [[228, 222], [240, 230], [252, 240]]];
+  return `<svg viewBox="0 0 330 300" width="330" height="300" style="background:#0a1020;border:3px solid #8a6a22"><g stroke="#5a6a90" stroke-width="1" fill="none">${lines.map(l => `<polyline points="${l.map(p => p.join(",")).join(" ")}"/>`).join("")}</g>` +
+    [...Array(40)].map((_, i) => `<circle cx="${(hash(i, 3) * 330) | 0}" cy="${(hash(3, i) * 300) | 0}" r="0.8" fill="#6a7090"/>`).join("") +
+    pts.map(([x, y, n]) => `<circle cx="${x}" cy="${y}" r="5" fill="#ffe8a0"/><text x="${x + 9}" y="${y + 4}" fill="#ffe08a" font-size="14" font-family="Georgia,serif">${n}</text>`).join("") +
+    `<text x="96" y="94" fill="#8a93b0" font-size="11" font-family="Georgia,serif" font-style="italic">the Little Bear</text><text x="176" y="166" fill="#8a93b0" font-size="11" font-family="Georgia,serif" font-style="italic">the Harp</text><text x="240" y="196" fill="#8a93b0" font-size="11" font-family="Georgia,serif" font-style="italic">the Swan</text><text x="250" y="262" fill="#8a93b0" font-size="11" font-family="Georgia,serif" font-style="italic">the Eagle</text></svg>`;
+}
+
+const GAME = {
+  id: "wren-cipher-2", sequel: { id: "wren-cipher-3", title: "The Clockmaker's House" }, title: "The Mercy Letter", subtitle: "The Wren Cipher · Part 2", difficulty: "Expert",
+  minutes: 30, hints: 3, clockLabel: "Crane arrives in", accent: "#e0b060", darkScenes: true,
+  lightTint: [1.25, 1.0, 0.75], lightRadius: 40, darkAmbient: 0.1,
+  intro: [
+    "Wren's gold chronometer is safe in the museum. But the letter wrapped with it, to his sister Mercy, ends strangely: <i>\"What I could not keep, you kept. Saltmere will remember.\"</i>",
+    "Mercy Wren kept the light at Saltmere harbour for forty years. Tonight you've come to find what she kept. And Victor Crane has read the same letter in the newspapers."
+  ],
+  goal: "Crane arrives in 30 minutes. Expert: only 3 hints. Wren's letter is in your bag. Read it carefully. (The Wrens and Saltmere are fictional.)",
+  start: "harbour",
+  startMsg: "The harbour is silent apart from the slap of water on the pilings.",
+  locs: { letter: "inv", lantern: "chandlery", mnote: "hidden", ironkey: "hidden", starchart: "hidden", tidenote: "hidden", crank: "hidden" },
+  hasLight: () => has("lantern"),
+  // saves from before the slate puzzle have a six-wheel desk lock
+  onLoad(){ if (G.pz.desk && G.pz.desk.v.length !== 5) delete G.pz.desk; },
+  events: [
+    [150, "Your phone buzzes. Unknown number: \"Saltmere? Charming. -V.C.\""],
+    [620, "A car with no headlights crawls along the coast road above the town, then stops."],
+    [1100, "Jo texts: \"Crane's people are asking for the harbourmaster at the inn. Hurry.\""],
+    [1500, "A dog starts barking up on the cliff path."],
+    [1660, "Footsteps on the quay, and the beam of a torch sweeping the boats. Crane is here."]
+  ],
+  eventSfx: () => { tone(180, .12, { type: "square", vol: .05 }); tone(180, .12, { type: "square", vol: .05, at: .2 }); },
+  loseMsg: "A torch beam finds you. \"Again?\" says Victor Crane. \"You really must stop doing my work for me.\"",
+  winTitle: "Mercy's keeping",
+  winText: () => "Inside the box, dry as the day it was sealed, lie forty years of Mercy Wren's watch logs. Every ship she saw, every storm, every boat she guided home, and on the last page, in her brother's hand, the list of names he could not keep safe himself: the families he had hidden in Saltmere. You close the box gently. By the time Victor Crane's torch swings across the shipyard, you're already halfway up the cliff path to call the museum.",
+  loseTitle: "Beaten to it",
+  loseText: "Victor Crane walked off with Mercy Wren's keeping. Try again, and be faster.",
+  rank: s => s >= 100 ? "Keeper of the Watch" : s >= 80 ? "Cryptographer" : "Tourist",
+
+  items: {
+    letter: { name: "Wren's letter", desc: "Josiah Wren's letter to his sister Mercy.", open: "letter",
+      icon: ["............", ".WWWWWWWWWW.", ".WkkWkkkWkW.", ".WWWWWWWWWW.", ".WkWkkWkkWW.", ".WWWWWWWWWW.", ".WkkkWkWkkW.", ".WWWWWWWWWW.", ".WWWWWWkkWW.", ".WWWWWWWRRW.", "........RR..", "............"] },
+    lantern: { name: "Storm lantern", desc: "A brass storm lantern from the chandlery, burning steadily.",
+      icon: ["....kk......", "...kOOk.....", "..OOOOOO....", "..OyYyOO....", "..OYYYOO....", "..OyYyOO....", "..OOOOOO....", "...OOOO.....", "............", "............", "............", "............"] },
+    mnote: { name: "Mercy's note", desc: "A slip of paper from the customs strongbox, in a neat, firm hand.", open: "mnote",
+      icon: ["............", "............", "..cccccccc..", "..ckkcckcc..", "..cccccccc..", "..ckckkkcc..", "..cccccccc..", "..ckkckcc...", "..cccccc....", "............", "............", "............"] },
+    ironkey: { name: "Iron key", desc: "A heavy iron key with a tag: SLIP SHED.",
+      icon: ["............", "............", "............", "..ggg.......", ".gG.Gg......", ".g...ggggggg", ".gG.Gg..g.g.", "..ggg...g.g.", "............", "............", "............", "............"] },
+    starchart: { name: "Star chart", desc: "Mercy's hand-drawn star chart.", open: "starchart",
+      icon: ["............", ".AAAAAAAAAA.", ".AYAAAAAAYA.", ".AAAhAAAAAA.", ".AAAAhAYAAA.", ".AAYAAhAAAA.", ".AAAAAAAAAA.", ".AAAAAYAAYA.", ".AYAAAAAAAA.", ".AAAAAAAAAA.", "............", "............"] },
+    tidenote: { name: "Tide note", desc: "A folded note from the astrolabe.", open: "tidenote",
+      icon: ["............", "............", "..cccccccc..", "..caacccac..", "..cccaaacc..", "..cccccccc..", "..ckkckkcc..", "..cccccccc..", "............", "............", "............", "............"] },
+    crank: { name: "Sluice crank", desc: "A heavy iron crank handle with a square socket.",
+      icon: ["............", "..gg........", "..gGg.......", "...gGg......", "....gGg.....", ".....gGg....", "......gGggg.", ".......gGGg.", "........ggg.", "............", "............", "............"] }
+  },
+
+  env: {
+    harbour:   { wind: .2, hiss: .04, low: .06 },
+    customs:   { wind: .05, muffle: 1000 },
+    chandlery: { wind: .05, muffle: 1000 },
+    office:    { wind: .08, muffle: 1500 },
+    cottage:   { wind: .12, muffle: 1200 },
+    observatory: { wind: .4, hiss: .04, muffle: 5000 },
+    shipyard:  { wind: .25, hiss: .03 },
+    cellar:    { low: .12, muffle: 800 }
+  },
+  ambience: [
+    { every: [8, 16], scenes: ["harbour", "shipyard"], play: () => SFX.wave() },
+    { every: [18, 40], scenes: ["harbour", "shipyard", "observatory"], play: () => SFX.gull() },
+    { every: [55, 90], play: () => SFX.toll(0, 2) },
+    { every: [25, 50], scenes: "outdoor", play: () => SFX.bark(Math.random()) },
+    { every: [20, 40], scenes: ["observatory", "cottage"], play: () => SFX.owl() },
+    { every: [6, 12], scenes: ["cellar"], play: () => SFX.drip() },
+    { every: [5, 10], scenes: ["office"], play: () => { for (let i = 0; i < 4; i++) burst(.02, { type: "highpass", f: 3500, vol: .1, at: i }); } }
+  ],
+
+  scenes: {
+    harbour: {
+      name: "Saltmere Harbour", outdoor: true,
+      enter: "Saltmere harbour by moonlight. Along the quay: the old customs house, a ship chandlery with a lantern in its window, and the harbourmaster's office, whose tall mast flies a hoist of signal flags. A cliff path climbs to a cottage and a little domed observatory. Past the boats, the shipyard.",
+      draw(){
+        nightHarbourSky(64);
+        // cliff, cottage and dome
+        span(26, 74, y => 118 + (74 - y) * 0.25, y => W, "#2c3040"); line(118, 74, 130, 26, "#3e5a3a"); r(130, 26, 30, 1, "#3e5a3a"); noise(122, 30, 38, 40, "#363b4c", 0.25, 3);
+        r(128, 18, 18, 12, "#c8c0b0"); roof(137, 10, 19, 1.1, "#4a3040"); lit(131, 21, true);
+        circle(152, 15, 5, "#8a8a84"); r(147, 15, 10, 6, "#6a6a64"); r(151, 10, 1, 4, "#2a2a34");
+        line(120, 62, 132, 30, "#5a4a3a");
+        // customs house
+        r(2, 34, 38, 40, "#9a8a70"); for (let y = 36; y < 74; y += 4) r(2, y, 38, 1, "#887a62"); roof(21, 22, 35, 1.5, "#3a2a2a");
+        r(14, 54, 12, 20, "#3a2618"); r(24, 63, 1, 2, "#c9a03c"); lit(5, 42, false); lit(31, 42, false); r(10, 36, 22, 4, "#2a2018"); r(12, 37, 18, 2, "#c9a03c");
+        // chandlery
+        clap(44, 38, 34, 36, "#4a5a6a", "#3e4c5a"); roof(61, 26, 39, 1.35, "#2a2a34"); lit(48, 46, true); lit(66, 46, true); r(55, 56, 10, 18, "#2a1a10");
+        r(56, 30, 10, 6, "#2a2018"); circle(61, 33, 2, "#c9a03c");
+        // harbourmaster's office and mast
+        clap(82, 40, 30, 34, "#8a3a2a", "#7a3224"); roof(97, 30, 41, 1.4, "#2a2a34"); lit(86, 48, true); r(98, 56, 9, 18, "#2a1a10");
+        r(116, 14, 1, 60, "#6a5a4a"); r(112, 16, 9, 1, "#6a5a4a");
+        HOIST.forEach((L, i) => flagPix(L, 117, 18 + i * 7));
+        // quay and water
+        r(0, 74, W, 6, "#5a5048"); for (let x = 0; x < W; x += 8) r(x, 74, 1, 6, "#4a423a");
+        waterBand(80, 26);
+        r(20, 86, 30, 5, "#3a2a1c"); r(34, 70, 1, 16, "#5a4a3a"); r(58, 90, 22, 4, "#4a3424");
+        r(128, 82, 32, 22, "#3a3a44"); for (let k = 0; k < 4; k++) r(130 + k * 7, 78 - k * 2, 2, 10 + k * 2, "#5a4a3a");
+        r(0, 106, W, 14, "#05070f");
+      },
+      hot: () => [
+        F().customsOpen ? { r: [12, 52, 16, 22], label: "Customs house", nav: true, click: () => go("customs") }
+          : { r: [4, 34, 36, 40], label: "Customs house door", click: () => openPanel("customsdoor") },
+        { r: [44, 38, 34, 36], label: "Ship chandlery", nav: true, click: () => go("chandlery") },
+        { r: [82, 40, 28, 34], label: "Harbourmaster's office", nav: true, click: () => go("office") },
+        { r: [112, 12, 14, 54], label: "Signal mast", click: () => openPanel("mast") },
+        { r: [124, 8, 36, 50], label: "Cliff path to the cottage", nav: true, click: () => go("cottage") },
+        { r: [126, 76, 34, 30], label: "Shipyard", nav: true, click: () => go("shipyard") },
+        { r: [0, 80, 120, 26], label: "Harbour water", click: () => msg("Black water, slapping gently at the quay. A rowing boat is tied up, half full of rain.") }
+      ]
+    },
+
+    customs: {
+      name: "The Customs House",
+      enter: () => "The old customs house: a long counter, pigeonholes stuffed with yellowed papers, and a great ledger lying open on a clerk's desk. " + (F().ledgerDone ? "The strongbox under the counter stands open." : "Under the counter, an iron strongbox with a brass number pad.") ,
+      draw(){
+        r(0, 0, W, 92, "#4a4034"); for (let y = 8; y < 92; y += 12) r(0, y, W, 1, "#3e352a");
+        r(0, 92, W, 28, "#2a2018"); for (let x = 0; x < W; x += 14) r(x, 92, 1, 28, "#211910");
+        r(8, 10, 60, 40, "#3a2a1c"); for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++){ r(10 + i * 10, 12 + j * 9, 8, 7, "#1a120a"); if (hash(i, j) > 0.4) r(11 + i * 10, 14 + j * 9, 6, 4, "#d8ccb0"); }
+        r(0, 64, 110, 8, "#6a4a2a"); r(0, 72, 110, 20, "#4a321c");
+        r(76, 54, 26, 10, "#e8dcc0"); r(88, 54, 1, 10, "#a89a80"); for (let k = 0; k < 4; k++){ r(78, 56 + k * 2, 8, 1, "#5a4a3a"); r(90, 56 + k * 2, 9, 1, "#5a4a3a"); }
+        r(30, 76, 30, 14, F().ledgerDone ? "#1a1a1e" : "#3a3a44"); r(32, 78, 26, 10, F().ledgerDone ? "#0a0a0c" : "#4a4a54"); if (!F().ledgerDone){ r(50, 80, 6, 6, "#c9a03c"); }
+        r(120, 20, 30, 50, "#2a2018"); r(122, 22, 26, 46, "#e8dcc0"); r(124, 26, 22, 2, "#6e2a20"); for (let k = 0; k < 7; k++) r(124, 32 + k * 5, 10 + hash(k, 5) * 12, 1, "#5a4a3a");
+      },
+      hot: () => [
+        { r: [74, 52, 30, 14], label: "Ledger", click: () => openPanel("ledger") },
+        { r: [28, 74, 34, 18], label: F().ledgerDone ? "Open strongbox" : "Strongbox", click: () => F().ledgerDone ? msg("Empty now.") : openPanel("strongbox") },
+        { r: [118, 18, 34, 54], label: "Notice", click: () => msg("BY ORDER: every cargo cleared outward shall be entered at its TRUE value. Clerks found in error shall answer to the Collector.\n\nSomeone has underlined TRUE, twice.") },
+        { r: [6, 8, 64, 44], label: "Pigeonholes", click: () => msg("Bills of lading, manifests, complaints about the price of rope. Nothing of Mercy's.") },
+        back("Out to the harbour", "harbour")
+      ]
+    },
+
+    chandlery: {
+      name: "Ship Chandlery",
+      enter: () => "A ship chandlery crammed with rope, tar, brass fittings and oilskins. A big framed chart of signal flags hangs behind the counter." + (at("lantern") ? " A storm lantern burns in the window." : ""),
+      draw(){
+        woodRoom();
+        r(40, 8, 80, 50, "#6a4a2a"); r(43, 11, 74, 44, "#e8dcc0");
+        ["A", "B", "C", "D", "E", "L", "N", "R", "S", "T", "Y"].forEach((L, i) => { const x = 46 + (i % 6) * 12, y = 14 + ((i / 6) | 0) * 18; flagPix(L, x, y); r(x + 3, y + 8, 3, 1, "#5a4a3a"); });
+        r(0, 62, W, 8, "#6a4a2a"); r(0, 70, W, 22, "#4a321c");
+        [12, 26, 136, 148].forEach((x, k) => { circle(x, 82, 7, "#b8a070"); circle(x, 82, 3, "#8a7450"); });
+        if (at("lantern")){ r(6, 40, 10, 2, "#3a2a1a"); r(7, 42, 8, 12, "#c9a03c"); r(9, 44, 4, 8, "#ffe08a"); }
+        r(124, 20, 20, 30, "#2a3a2a"); r(126, 22, 16, 26, "#3a5a3a");
+        r(70, 54, 18, 8, "#e8e4d8"); r(72, 56, 10, 1, "#5a4a3a"); r(72, 58, 12, 1, "#5a4a3a");
+      },
+      hot: () => [
+        at("lantern") && { r: [4, 38, 14, 18], label: "Storm lantern", click: () => take("lantern", "You lift the storm lantern from the window hook. You'll pay Tobias back tomorrow. Probably.", 5) },
+        { r: [40, 8, 80, 50], label: "Flag chart", click: () => openPanel("flagchart") },
+        { r: [68, 52, 22, 12], label: "Note on the counter", click: () => msg("\"Back at first light. Price of rope is NOT negotiable. - Tobias\"") },
+        { r: [122, 18, 24, 34], label: "Oilskins", click: () => msg("Oilskin coats, stiff with salt. One has \"M.W.\" stitched inside the collar, faded almost to nothing.") },
+        back("Out to the harbour", "harbour")
+      ]
+    },
+
+    office: {
+      name: "Harbourmaster's Office",
+      enter: () => "The harbourmaster's office: charts, a barometer, and a big tide table pinned to the wall. On the mantel stands a handsome tide clock, signed J. WREN on its dial. " + (F().tideDone ? "Its case stands open." : "It has stopped."),
+      draw(){
+        woodRoom();
+        r(8, 10, 46, 52, "#e8dcc0"); r(8, 10, 46, 5, "#6e2a20"); for (let k = 0; k < 10; k++){ r(10, 18 + k * 4, 16, 1, "#5a4a3a"); r(32, 18 + k * 4, 18, 1, "#5a4a3a"); }
+        r(64, 30, 36, 6, "#5a3b24"); r(70, 6, 24, 24, "#6a4a2a"); circle(82, 18, 9, "#e8dcc0"); circle(82, 18, 1, "#2a1d10");
+        const h = F().tideDone ? 4 : 12, m = F().tideDone ? 35 : 0, ha = ((h % 12) + m / 60) * Math.PI / 6, ma = m * Math.PI / 30;
+        line(82, 18, 82 + Math.sin(ha) * 5, 18 - Math.cos(ha) * 5, "#2a1d10"); line(82, 18, 82 + Math.sin(ma) * 7, 18 - Math.cos(ma) * 7, "#2a1d10");
+        if (F().tideDone){ r(94, 8, 6, 20, "#3a2a1a"); }
+        r(110, 10, 40, 34, "#3a4a5a"); r(112, 12, 36, 30, "#0a1020"); stars(10, 112, 12, 36, 30, 4); r(130, 14, 1, 28, "#6a5a4a"); HOIST.slice(0, 3).forEach((L, i) => flagPix(L, 131, 16 + i * 7));
+        r(0, 64, W, 8, "#6a4a2a"); r(0, 72, W, 20, "#4a321c"); r(60, 58, 30, 6, "#e8dcc0");
+        circle(130, 56, 6, "#c9a03c"); circle(130, 56, 4, "#e8dcc0");
+      },
+      hot: () => [
+        { r: [6, 8, 50, 56], label: "Tide table", click: () => openPanel("tidetable") },
+        { r: [66, 4, 34, 30], label: F().tideDone ? "Open tide clock" : "Tide clock", click: () => F().tideDone ? msg("The clock's little case is empty now.") : openPanel("tideclock") },
+        { r: [58, 56, 34, 10], label: "Harbour log", click: () => msg("HARBOUR LOG. \"Hoist the word of the day each dusk, as the Collector directs.\" Tonight's entry, in fresh ink: \"Word of the day flown.\"") },
+        { r: [124, 50, 14, 14], label: "Barometer", click: () => msg("The needle points to CHANGE.") },
+        { r: [110, 10, 40, 34], label: "Window", click: () => msg("Through the window you can see the top of the signal mast and its flags.") },
+        back("Out to the harbour", "harbour")
+      ]
+    },
+
+    cottage: {
+      name: "Mercy's Cottage",
+      enter: () => "Mercy Wren's cottage, kept as she left it by the town. A rocking chair stands by the seaward window, and above it hangs an embroidered sampler. A writing desk with a letter lock sits against the wall" + (F().deskOpen ? ", its lid open." : ".") + " Above it hangs a chalk slate in a brass frame." + " A narrow stair climbs to the observatory dome.",
+      draw(){
+        r(0, 0, W, 92, "#c8c0b0"); for (let x = 0; x < W; x += 3) if (hash(x, 1) > .7) r(x, 0, 1, 92, "#bab2a2");
+        r(0, 92, W, 28, "#5a3b24"); for (let y = 94; y < H; y += 5) r(0, y, W, 1, "#4a3020");
+        r(6, 14, 40, 44, "#5a3b24"); r(9, 17, 34, 38, "#0c1830"); stars(8, 9, 17, 34, 20, 2); for (let x = 9; x < 43; x += 5) r(x + Math.sin(T + x) * 1, 46, 3, 1, "#24406a"); r(25, 17, 2, 38, "#5a3b24"); r(9, 35, 34, 2, "#5a3b24");
+        r(50, 10, 26, 22, "#8a6a42"); r(52, 12, 22, 18, "#f0e8d4"); for (let i = 0; i < 5; i++) r(54 + i * 4, 15, 3, 3, "#a3402f"); r(55, 21, 16, 2, "#2e4628"); r(55, 25, 16, 2, "#2e4628");
+        r(54, 62, 4, 30, "#5a3b24"); r(52, 60, 18, 4, "#7a5233"); r(66, 62, 4, 30, "#5a3b24"); span(78, 92, y => 50 + (y - 78) * 0.3, y => 74 - (y - 78) * 0.3, "#5a3b24");
+        r(88, 14, 32, 20, "#c9a03c"); r(90, 16, 28, 16, "#22282c"); for (let i = 0; i < 5; i++){ r(93 + i * 5, 18, 3, 3, "#e8e4d8"); r(93 + i * 5, 23, 3, 3, "#c9a03c"); r(93 + i * 5, 28, 3, 2, slateText() === "LIGHT" ? "#ffe08a" : "#6d737c"); }
+        r(86, 52, 36, 6, "#6a4a2a"); r(88, 58, 32, 34, "#5a3b24"); r(90, F().deskOpen ? 40 : 46, 28, F().deskOpen ? 12 : 6, "#7a5233"); if (!F().deskOpen){ r(100, 54, 8, 4, "#c9a03c"); }
+        for (let k = 0; k < 8; k++) r(128 + k * 3, 90 - k * 10, 32 - k * 3, 3, "#7a5233");
+      },
+      hot: () => [
+        { r: [48, 8, 30, 26], label: "Sampler", click: () => openPanel("sampler") },
+        { r: [86, 12, 36, 24], label: "Chalk slate", click: () => openPanel("slate") },
+        { r: [84, 38, 40, 54], label: F().deskOpen ? "Open writing desk" : "Writing desk", click: () => F().deskOpen ? msg("The desk is empty now apart from a dried-out inkwell.") : openPanel("desk") },
+        { r: [4, 12, 44, 48], label: "Seaward window", click: () => msg("From this window you can see the whole harbour mouth. Forty years of nights, Mercy watched it from that chair.") },
+        { r: [48, 58, 26, 34], label: "Rocking chair", click: () => msg("The rocking chair is worn smooth on its arms.") },
+        { r: [126, 10, 34, 82], label: "Stair to the observatory", nav: true, click: () => go("observatory") },
+        back("Down to the harbour", "harbour")
+      ]
+    },
+
+    observatory: {
+      name: "The Observatory", outdoor: true,
+      enter: () => "A tiny domed observatory open to the night sky. A brass telescope points out to sea, and on a stand stands Mercy's astrolabe: three engraved rings, each set with a pointer. " + (F().starsDone ? "Its hidden drawer hangs open." : ""),
+      draw(){
+        grad(0, 70, ["#05070f", "#0a0f22", "#111a36"]); stars(60, 0, 0, W, 66, 12);
+        span(0, 70, y => 0, y => 26 - y * 0.2, "#4a4a54"); span(0, 70, y => 134 + y * 0.2, y => W, "#4a4a54");
+        r(0, 70, W, 50, "#3a3a44"); for (let x = 0; x < W; x += 10) r(x, 70, 1, 50, "#2e2e38");
+        line(30, 70, 66, 38, "#c9a03c", 3); r(28, 70, 6, 22, "#5a4a3a");
+        r(96, 76, 4, 20, "#5a4a3a"); r(88, 94, 20, 4, "#5a4a3a");
+        circle(98, 64, 14, "#c9a03c"); circle(98, 64, 11, "#8a6a22"); circle(98, 64, 8, "#c9a03c"); circle(98, 64, 5, "#8a6a22"); circle(98, 64, 2, "#ffe08a");
+        line(98, 64, 98 + Math.sin(T * .3) * 12, 64 - Math.cos(T * .3) * 12, "#2a1d10");
+        if (F().starsDone){ r(92, 78, 12, 4, "#2a1d10"); }
+      },
+      hot: () => [
+        { r: [82, 48, 32, 34], label: "Astrolabe", click: () => F().starsDone ? msg("The astrolabe's rings are locked on Polaris, Vega and Deneb.") : openPanel("astrolabe") },
+        { r: [24, 34, 46, 40], label: "Telescope", click: () => msg("You put your eye to the telescope. It's trained on the harbour mouth, and on the shipyard's slipway, where a hull waits that will never be launched.") },
+        { r: [0, 0, W, 30], label: "Night sky", click: () => msg("A clear, cold sky. The Pole Star hangs over the hills, as fixed as ever.") },
+        back("Down to the cottage", "cottage")
+      ]
+    },
+
+    shipyard: {
+      name: "The Shipyard", outdoor: true,
+      enter: () => "The old shipyard. On the slipway sits the ribbed skeleton of a hull, never finished. Beside it, a low slip shed " + (F().trapOpen ? "with its floor trapdoor open onto dark water." : "with a padlocked trapdoor in its floor."),
+      draw(){
+        nightHarbourSky(60);
+        waterBand(60, 14);
+        r(0, 74, W, 32, "#4a3e30"); for (let x = 0; x < W; x += 6) r(x, 74 + hash(x, 2) * 30, 3, 1, "#5a4e3e");
+        for (let k = 0; k < 7; k++){ const x = 24 + k * 10; ctx.strokeStyle = "#6a5a42"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, 70, 6, 26 - Math.abs(k - 3) * 3, 0, Math.PI, Math.PI * 2); ctx.stroke(); }
+        r(18, 70, 76, 3, "#5a4a3a");
+        r(108, 44, 46, 34, "#3a2a1c"); roof(131, 34, 45, 2.2, "#2a2018"); r(118, 56, 26, 22, "#1a1208");
+        r(122, 72, 18, 4, F().trapOpen ? "#05070c" : "#5a3b24"); if (!F().trapOpen) r(129, 70, 4, 4, "#6d737c");
+        r(0, 106, W, 14, "#05070f");
+      },
+      hot: () => [
+        F().trapOpen ? { r: [116, 54, 30, 24], label: "Down into the cellar", nav: true, click: () => go("cellar") }
+          : { r: [116, 54, 30, 24], label: "Padlocked trapdoor", click: () => msg("A trapdoor in the shed floor, held by a big iron padlock. Stamped on the hasp: SLIP SHED."),
+              use: id => { if (id !== "ironkey") return false; consume("ironkey"); F().trapOpen = true; award("trapdoor", 5); SFX.unlock(); SFX.creak(.3); msg("The iron key turns stiffly. You haul the trapdoor up: steps lead down into a cellar, and the smell of the sea comes up to meet you."); return true; } },
+        { r: [14, 40, 84, 34], label: "Unfinished hull", click: () => msg("A small, sharp hull, its ribs silvered by weather. Carved on the stem post: MERCY.") },
+        back("Back to the harbour", "harbour")
+      ]
+    },
+
+    cellar: {
+      name: "Sunken Cellar", dark: true,
+      darkMsg: "The cellar is pitch black, and you can hear water down there. You'd need a light.",
+      enter: () => F().sluiceDone ? "The water has drained out through the sluice. On a stone shelf, revealed at last, sits a brass-bound wooden box." : "A low stone cellar under the slip shed, flooded knee-deep with seawater. An iron sluice gate is set into the seaward wall, with a square socket where its handle should be.",
+      draw(){
+        r(0, 0, W, H, "#1a1a1e");
+        for (let y = 0; y < 92; y += 8) for (let x = (y / 8 & 1) * 8; x < W; x += 16) r(x, y, 15, 7, "#2a2a30");
+        r(10, 20, 30, 50, "#3a3a40"); r(14, 24, 22, 42, "#4a4a50"); circle(25, 45, 7, "#5a5a62"); r(24, 44, 3, 3, "#1a1a1e");
+        r(90, 46, 50, 6, "#4a4a50");
+        if (F().sluiceDone){ r(104, 34, 22, 12, "#6a4a2a"); r(104, 38, 22, 2, "#c9a03c"); r(113, 36, 4, 6, "#c9a03c"); r(0, 92, W, 28, "#2a2a30"); for (let x = 0; x < W; x += 12) r(x, 96 + hash(x, 3) * 10, 5, 1, "#3a3a44"); }
+        else { r(0, 60, W, 60, "#0c1830"); for (let j = 62; j < H; j += 4) for (let x = 0; x < W; x += 10) r(x + Math.sin(T + j + x) * 2, j, 5, 1, "#1a2a4a"); }
+      },
+      hot: () => [
+        { r: [8, 18, 34, 54], label: F().sluiceDone ? "Open sluice gate" : "Sluice gate", click: () => msg(F().sluiceDone ? "The sluice stands open. The tide is out." : "An iron sluice gate. Its handle is missing: just a square socket in the middle of the wheel."),
+          use: id => { if (id !== "crank" || F().sluiceDone) return false; consume("crank"); F().sluiceDone = true; award("sluice", 10); SFX.ratchet(); SFX.groan(); SFX.whoosh(); msg("You fit the crank into the socket and heave. The sluice grinds open, and the water rushes out to the low tide with a long gurgling roar. As it drains, a stone shelf appears on the far wall, and on it, a brass-bound box."); return true; } },
+        F().sluiceDone ? { r: [100, 30, 30, 18], label: "Brass-bound box", click: () => openPanel("box") }
+          : { r: [86, 40, 58, 16], label: "Far wall", click: () => msg("The far wall is half under water. Something might be on that shelf, but the water's too deep and too cold to wade.") },
+        back("Up to the shipyard", "shipyard")
+      ]
+    }
+  },
+
+  panels: {
+    letter: { kind: "pages", title: "Wren's letter to Mercy",
+      pages: [
+        "<i>My dearest Mercy,</i><br><br>I am too old now to keep secrets well, so I send this one to you, who keeps everything. What I could not keep safe in Haverly, you kept safe in Saltmere.<br><br>You will remember how we wrote to each other as children, when Father read our letters?",
+        "I built you a <b>slate</b> for it: a secret message along the top, and five brass wheels beneath.<br><br>Set the wheels to your <b>watchword</b>, and the slate turns the secret message back into plain English.",
+        "Your watchword is safe with me. I smile to think you sewed it into the sampler above your chair, where anyone might read it and nobody would guess.<br><br>Keep the watch, Mercy. Keep it for both of us.<br><br><i>Your loving brother,<br>Josiah</i>"
+      ] },
+    mast: { kind: "info", title: "The signal mast",
+      html: () => `<div style="display:flex;flex-direction:column;gap:6px;align-items:center;background:#0a1020;padding:12px 30px;border:2px solid #3a4a5a">${HOIST.map(L => flagSVG(L)).join("")}</div>`,
+      note: "Five flags, flown from the masthead down." },
+    flagchart: { kind: "info", title: "Code of Signals",
+      html: () => `<div style="display:grid;grid-template-columns:repeat(6,auto);gap:10px 14px;background:#e8dcc0;padding:14px;border:4px solid #6a4a2a;color:#2a1d10;font-family:Georgia,serif;font-size:16px">${["A", "B", "C", "D", "E", "L", "N", "R", "S", "T", "Y"].map(L => `<div style="text-align:center">${flagSVG(L, 48, 32)}<b>${L}</b></div>`).join("")}</div>`,
+      note: "Tobias's framed chart: each flag stands for a letter." },
+    customsdoor: { kind: "dial", title: "Customs house door", count: 5, symbols: ALPHA, answer: ["T", "A", "L", "L", "Y"],
+      above: `<div class="pnote" style="color:var(--ink)">BRASS PLATE: "Entry by the word of the day, as flown from the harbour mast."</div>`,
+      solved: () => F().customsOpen,
+      onSolve: () => { F().customsOpen = true; award("flags", 10); msg("T-A-L-L-Y. The letter lock falls open and the customs-house door swings inward."); } },
+    ledger: { kind: "info", title: "Customs ledger",
+      html: `<div class="page" style="font-family:Georgia,serif;font-size:15px;line-height:1.7;min-width:22rem"><div style="text-align:center"><b>Brig MERRY ROSE</b><br><i>cleared outward the 7th of October</i></div><table style="width:100%;border-collapse:collapse;margin-top:8px"><tr><th align="left">Cargo</th><th>Qty</th><th>@</th><th align="right">Value</th></tr><tr><td>Tea, chests</td><td align="center">6</td><td align="center">14</td><td align="right">84</td></tr><tr><td>Molasses, casks</td><td align="center">4</td><td align="center">23</td><td align="right">92</td></tr><tr><td>Sailcloth, bolts</td><td align="center">7</td><td align="center">11</td><td align="right">77</td></tr><tr><td>Rum, casks</td><td align="center">5</td><td align="center">19</td><td align="right">59</td></tr><tr style="border-top:2px solid #2a1d10"><td><b>Total</b></td><td></td><td></td><td align="right"><b>312</b></td></tr></table><div style="margin-top:10px;font-style:italic;font-size:14px">In the margin, in a different hand: <b>"The clerk's sums lie. The true total keeps my box. M."</b></div></div>` },
+    strongbox: { kind: "keypad", title: "Customs strongbox", length: 3, answer: "348",
+      above: `<div class="pnote" style="color:var(--ink)">An iron strongbox with a brass number pad. Three figures.</div>`,
+      solved: () => F().ledgerDone,
+      wrong: "The pad clicks and resets. Wrong figure.",
+      onSolve: () => { F().ledgerDone = true; award("ledger", 15); give("mnote"); give("ironkey"); SFX.unlock(); msg("Three hundred and forty-eight: the clerk wrote the rum as 59, not 5 times 19, which is 95. The strongbox lid lifts. Inside: an iron key tagged SLIP SHED, and a folded note in Mercy's hand.\n\n(Click the note in your bag to read it.)"); } },
+    mnote: { kind: "info", title: "Mercy's note",
+      html: `<div class="page" style="font-family:Georgia,serif;font-size:16px;line-height:1.7"><i>Brother,</i><br><br>My writing desk is locked with a five-letter word. The word is hidden on the slate above it.<br><br>Set the slate's wheels to my <b>watchword</b> and it will show you the word. You will find my watchword stitched where I sat each night.<br><br><i>M.</i></div>` },
+    sampler: { kind: "info", title: "Embroidered sampler",
+      html: `<div style="background:#f0e8d4;border:8px solid #8a6a42;padding:16px 26px;color:#6e2a20;font-family:Georgia,serif;text-align:center;line-height:1.5"><div style="letter-spacing:.4em;color:#a3402f">✿ ✿ ✿ ✿ ✿</div><div style="font-size:15px;color:#2e4628;margin:6px 0">MERCY WREN · HER WORK · SALTMERE</div><div style="font-size:30px;letter-spacing:.25em;margin:8px 0"><b>KEEP VIGIL</b></div><div style="font-size:14px;color:#2e4628;font-style:italic">"I will stand upon my watch."</div><div style="letter-spacing:.4em;color:#a3402f;margin-top:6px">✿ ✿ ✿ ✿ ✿</div></div>`,
+      note: "Stitched in red and green wool, faded by forty years of sun." },
+    slate: { kind: "info", title: "Mercy's slate",
+      html: () => {
+        const k = slateKey(), out = slateText(), ok = out === "LIGHT";
+        const row = (label, cells) => `<div style="color:#b8b4a8;font-size:12px;text-align:right;padding-right:6px">${label}</div>${cells.join("")}`;
+        const cell = (ch, col) => `<div style="width:40px;text-align:center;font-size:26px;font-weight:bold;color:${col}">${ch}</div>`;
+        return `<div style="display:grid;grid-template-columns:auto repeat(5,40px);gap:8px 6px;align-items:center;background:#22282c;border:6px solid #8a6a22;padding:14px 16px">` +
+          row("Secret<br>message", [...SLATE].map(ch => cell(ch, "#f4f0e4"))) +
+          row("Watchword<br>wheels", k.map((v, i) => `<div class="dial"><button data-w="${i}" data-d="1" aria-label="Wheel ${i + 1} next letter">▲</button><div style="font-size:24px;color:#f0b44c;text-align:center">${LET(v)}</div><button data-w="${i}" data-d="-1" aria-label="Wheel ${i + 1} previous letter">▼</button></div>`)) +
+          row("Slate<br>reads", [...out].map(ch => cell(ch, ok ? "#ffe08a" : "#9aa4ac"))) + `</div>`;
+      },
+      note: () => slateText() === "LIGHT" ? "It's a real word: LIGHT. That must open the desk." : "Set the five wheels to Mercy's watchword. The bottom row changes as you turn them.",
+      after(){
+        $pbody.querySelectorAll("button[data-w]").forEach(b => b.addEventListener("click", () => {
+          if (G.done) return;
+          const k = slateKey(), i = +b.dataset.w; k[i] = (k[i] + +b.dataset.d + 26) % 26;
+          if (slateText() === "LIGHT"){ SFX.chime(); msg("The chalk letters settle into a word: LIGHT."); } else SFX.select();
+          renderPanel();
+        }));
+      } },
+    desk: { kind: "dial", title: "Mercy's writing desk", count: 5, symbols: ALPHA, answer: ["L", "I", "G", "H", "T"],
+      above: `<div class="pnote" style="color:var(--ink)">A five-letter brass letter lock.</div>`,
+      solved: () => F().deskOpen,
+      onSolve: () => { F().deskOpen = true; award("cipher", 15); give("starchart"); SFX.creak(); msg("L-I-G-H-T. The thing she kept for forty years. The desk lid lifts. Inside, rolled in ribbon: Mercy's star chart, with a note pinned to it.\n\n(Click the chart in your bag to read it.)"); } },
+    starchart: { kind: "info", title: "Mercy's star chart",
+      html: () => `${starChartSVG()}<div class="page" style="font-family:Georgia,serif;font-size:14px;line-height:1.5;margin-top:8px;max-width:330px">1 Polaris · 2 Arcturus · 3 Vega · 4 Altair · 5 Deneb · 6 Sirius<br><i>To open my astrolabe: first the star that never moves, then the brightest of the Harp, and last the tail of the Swan.</i></div>` },
+    astrolabe: { kind: "dial", title: "Mercy's astrolabe", count: 3, symbols: STARS, answer: ["Polaris", "Vega", "Deneb"], valStyle: "min-width:7.5rem",
+      above: `<div class="pnote" style="color:var(--ink)">Three engraved rings, each pointing at a star.</div>`,
+      solved: () => F().starsDone,
+      onSolve: () => { F().starsDone = true; award("stars", 15); give("tidenote"); SFX.chime(); msg("Polaris, Vega, Deneb. The rings lock with a sweet chime, and a slim drawer slides from the astrolabe's base. In it: a folded note.\n\n(Click it in your bag to read it.)"); } },
+    tidenote: { kind: "info", title: "Note from the astrolabe",
+      html: `<div class="page" style="font-family:Georgia,serif;font-size:16px;line-height:1.7"><i>Josiah,</i><br><br>Your clock in the harbourmaster's office will give up its crank only when it is set to <b>low water</b> on the day the <b>Merry Rose</b> cleared harbour.<br><br>The cellar beneath the slip shed floods with every tide. Open the sluice at low water and you will find what I kept.<br><br><i>M.</i></div>` },
+    tidetable: { kind: "info", title: "Saltmere tide table · October",
+      html: `<div class="page" style="font-family:Georgia,serif;font-size:15px;min-width:20rem"><table style="width:100%;border-collapse:collapse;text-align:center;line-height:1.6"><tr style="border-bottom:2px solid #2a1d10"><th>Day</th><th>High water</th><th>Low water</th></tr>${[[1, "5:40", "11:55"], [2, "6:25", "12:40"], [3, "7:10", "1:25"], [4, "7:55", "2:10"], [5, "8:35", "2:50"], [6, "9:20", "3:40"], [7, "10:15", "4:35"], [8, "11:05", "5:20"], [9, "11:50", "6:05"], [10, "12:30", "6:45"]].map(([d, hi, lo]) => `<tr><td>${d}</td><td>${hi}</td><td>${lo}</td></tr>`).join("")}</table></div>` },
+    tideclock: { kind: "clock", title: "Wren's tide clock", answer: [4, 35],
+      above: `<div class="pnote" style="color:var(--ink)">The dial is signed J. WREN, SALTMERE. Its hands turn freely.</div>`,
+      solved: () => F().tideDone,
+      onSolve: () => { F().tideDone = true; award("tide", 10); give("crank"); SFX.chime(); SFX.drawer(); msg("Twenty-five to five: low water on the 7th. The clock gives a soft chime, and its little door swings open. Inside, wrapped in oiled cloth: a heavy iron crank handle."); } },
+    box: { kind: "keypad", title: "Mercy's box", length: 4, answer: "5814",
+      above: `<div class="page" style="font-family:Georgia,serif;font-size:14px;line-height:1.6;margin-bottom:8px">Engraved on the lid:<br><i>Four figures, in the order you found them:<br>the flags I flew · the last figure of the true count<br>the number of the star I set first · the hour of low water</i></div>`,
+      solved: () => F().boxDone,
+      wrong: "The box stays shut. Somewhere inside, a tiny bell rings once, like a reproach.",
+      onSolve: () => { F().boxDone = true; award("box", 15); SFX.unlock(); SFX.chime(); setTimeout(() => win("Five flags, the eight of 348, Polaris the first star, low water at four. The lid of Mercy's box rises on its brass hinges.", 7000), 400); } }
+  },
+
+  hint(){
+    if (!F().customsOpen) return "The signal mast's five flags, read with the chart in the chandlery: T, A, L, L, Y. Set the customs-house letter lock to TALLY.";
+    if (!F().ledgerDone) return "In the ledger, 5 casks of rum at 19 should be 95, not 59. The true total is 84 + 92 + 77 + 95 = 348. Enter it on the strongbox.";
+    if (!F().deskOpen) return slateText() === "LIGHT" ? "The slate reads LIGHT. Set the writing desk's letter lock to LIGHT." : "Mercy's watchword is on the sampler in her cottage: VIGIL. Set the five wheels on the chalk slate to V, I, G, I, L and read the bottom row. That word opens the desk.";
+    if (!F().starsDone) return "From the chart: the star that never moves is Polaris, the brightest of the Harp is Vega, the Swan's tail is Deneb. Set the astrolabe to Polaris, Vega, Deneb.";
+    if (!F().tideDone) return "The Merry Rose cleared on the 7th (see the ledger). On the tide table, low water on the 7th is 4:35. Set the tide clock to twenty-five to five.";
+    if (!has("lantern") && !F().boxDone) return "The cellar is dark. Take the storm lantern from the chandlery window.";
+    if (!F().trapOpen) return "Use the iron key on the trapdoor in the shipyard's slip shed.";
+    if (!F().sluiceDone) return "Use the sluice crank on the sluice gate in the cellar.";
+    return "Flags: 5 (TALLY). True count 348: last figure 8. First star: Polaris, number 1. Low water: 4 o'clock. Enter 5814 on the box.";
+  }
+};
+
+</script>
+<script>boot();</script>
+</body>
+</html>

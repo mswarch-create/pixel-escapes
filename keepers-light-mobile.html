@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07090f">
+<title>The Keeper's Light</title>
+<style>
+:root{--bg:#07090f;--panel:#0f1520;--ink:#ddd5c4;--dim:#7d8594;--amber:#f0b44c;--storm:#d49a9a;--line:#232e3d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Courier New",ui-monospace,Consolas,monospace}
+body{display:flex;justify-content:center;min-height:100%}
+#game{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 12px;position:relative}
+#hud{display:flex;justify-content:space-between;width:100%;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);gap:4px 14px;flex-wrap:wrap}
+#hud b{color:var(--amber);font-weight:normal}
+#hud .warn,#hud .warn b{color:var(--storm)}
+#hudDiff{color:var(--amber)}
+#stage{position:relative;line-height:0;border:2px solid var(--line);box-shadow:0 0 0 4px #000,0 10px 30px #000}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#scene{cursor:crosshair;touch-action:none}
+#side{display:flex;flex-direction:column;gap:8px;width:100%}
+#label{min-height:18px;font-size:14px;color:var(--amber);letter-spacing:.06em;text-transform:uppercase;width:100%;text-align:center}
+#msg{width:100%;min-height:92px;max-height:150px;overflow-y:auto;background:var(--panel);border:2px solid var(--line);padding:8px 12px;font-size:15px;line-height:1.45;white-space:pre-wrap}
+#msg .storm{color:var(--storm);font-style:italic}
+#bar{display:flex;gap:10px;align-items:center;width:100%;justify-content:space-between;flex-wrap:wrap}
+#inv{display:flex;gap:6px;min-height:46px;flex-wrap:wrap}
+.slot{width:46px;height:46px;background:var(--panel);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.slot.sel{border-color:var(--amber);box-shadow:0 0 8px var(--amber)}
+.slot canvas{width:36px;height:36px}
+.slot.empty{cursor:default;opacity:.35}
+#btns{display:flex;gap:6px;flex-wrap:wrap}
+button{background:transparent;color:var(--dim);border:2px solid var(--line);font-family:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;cursor:pointer}
+button:hover{color:var(--amber);border-color:var(--amber)}
+.mob{display:none}
+.overlay{position:absolute;inset:0;background:rgba(5,7,12,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;line-height:1.5;z-index:5;overflow-y:auto}
+.overlay{justify-content:flex-start}
+.overlay>:first-child{margin-top:auto!important}
+.overlay>:last-child{margin-bottom:auto}
+.overlay h1{color:var(--amber);font-size:28px;letter-spacing:.14em;margin:0 0 6px;text-transform:uppercase}
+.overlay h2{color:var(--dim);font-size:13px;letter-spacing:.2em;margin:0 0 10px;text-transform:uppercase;font-weight:normal}
+.overlay p{max-width:34rem;margin:0 0 12px;font-size:15px}
+.overlay .how{color:var(--dim);font-size:13px}
+.overlay .row{display:flex;gap:10px;margin-top:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.overlay button,.overlay a{font-size:14px;padding:8px 16px;color:var(--amber);border:2px solid var(--amber);text-decoration:none;letter-spacing:.08em;text-transform:uppercase;font-family:inherit}
+.diff{display:inline-block;border:1px solid var(--amber);color:var(--amber);padding:2px 10px;font-size:12px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:14px}
+#panel{position:absolute;inset:0;background:rgba(5,7,12,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1.3;z-index:4;padding:34px 10px 10px;text-align:center}
+#panelBody{display:flex;flex-direction:column;align-items:center;gap:9px;flex:none;transform-origin:center center}
+#panel .ptitle{color:var(--amber);letter-spacing:.14em;text-transform:uppercase;font-size:15px}
+#panel .pnote{color:var(--dim);font-size:13px;max-width:30rem;line-height:1.45}
+#panelClose{position:absolute;top:6px;right:6px;z-index:1;background:var(--panel)}
+.dials{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial button{width:44px;padding:3px 0;font-size:13px;color:var(--amber)}
+.dial .val{min-width:44px;height:42px;padding:0 4px;display:flex;align-items:center;justify-content:center;background:#141008;border:2px solid #8a6a22;color:#ffe08a;font-size:24px;font-weight:bold;box-shadow:inset 0 0 10px #000}
+.keys{display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+.keys button{height:44px;font-size:18px;color:var(--amber)}
+.lcd{min-width:14rem;padding:8px 14px;background:#06140c;border:2px solid #2f6a4a;color:#7dffb0;font-size:24px;letter-spacing:.3em;text-shadow:0 0 6px #3dff90;min-height:46px}
+.seqbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:34rem}
+.seqbtns button{min-width:54px;min-height:46px;font-size:15px;color:var(--ink)}
+.seqshow{display:flex;gap:6px;min-height:34px}
+.seqshow span{min-width:32px;height:32px;padding:0 4px;border:2px solid #8a6a22;color:#ffe08a;display:flex;align-items:center;justify-content:center;font-size:16px;background:#141008}
+.grid{display:grid;gap:6px}
+.grid button{width:58px;height:58px;font-size:12px;border-width:3px}
+.grid button.on{background:#7dffb0;border-color:#c8ffe0;box-shadow:0 0 12px #3dff90;color:#06140c}
+.grid button.off{background:#2a0c0c;border-color:#6a2a2a;color:#d49a9a}
+.choices{display:flex;flex-direction:column;gap:8px;min-width:16rem}
+.choices button{font-size:14px;padding:10px;color:var(--ink);text-transform:none;letter-spacing:.02em}
+.term{width:min(560px,92vw);height:min(330px,60vh);background:#020a06;border:2px solid #2f6a4a;color:#7dffb0;font-size:14px;line-height:1.4;text-align:left;display:flex;flex-direction:column;box-shadow:inset 0 0 30px rgba(61,255,144,.08)}
+.term .out{flex:1;overflow-y:auto;padding:10px 12px;white-space:pre-wrap;text-shadow:0 0 4px rgba(61,255,144,.6)}
+.term form{display:flex;border-top:1px solid #2f6a4a;margin:0}
+.term form span{padding:8px 0 8px 10px}
+.term input{flex:1;background:transparent;border:0;outline:0;color:#c8ffe0;font:inherit;padding:8px;font-size:16px}
+.page{width:min(380px,86vw);min-height:250px;background:#e8dcc0;color:#2a1d10;border:3px solid #8a7a50;padding:16px 20px;text-align:left;font-family:Georgia,serif;font-size:15px;line-height:1.55;box-shadow:0 6px 20px #000}
+.page h3{margin:0 0 8px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;text-align:center;color:#5a3b24}
+.page ol{margin:0;padding-left:26px}
+.pager{display:flex;gap:10px;align-items:center}
+.slidewrap{display:flex;gap:14px;align-items:center}
+.slide{display:grid;gap:2px;background:#05070c;border:3px solid #8a6a22;padding:2px}
+.stile{padding:0;border:0;image-rendering:pixelated;background-repeat:no-repeat;position:relative;cursor:pointer}
+.stile:hover{outline:2px solid var(--amber);outline-offset:-2px}
+.stile span{position:absolute;left:3px;top:2px;font-size:11px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.stile.blank{background:#0a0d14}
+.slideref{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mazewrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.maze{border:3px solid #8a6a22;display:block;shape-rendering:crispEdges}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-auto-rows:40px;gap:4px}
+.pad button{font-size:16px;color:var(--amber);padding:0}
+.ovwrap{position:relative;overflow:hidden;border:3px solid #8a6a22;background:#000}
+.ovbase,.ovsheet{position:absolute;inset:0;line-height:0}
+.ovsheet{transition:transform .15s;pointer-events:none}
+.ovpad{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ovpad button{min-width:46px;min-height:40px;font-size:16px;color:var(--amber)}
+.slate{background:#1d2420;border:10px solid #5a3b24;padding:14px 30px;color:#e8e4d8;font-size:22px;letter-spacing:.25em;font-family:"Segoe Print","Comic Sans MS",cursive;line-height:1.6}
+.wheel{position:relative;width:200px;height:200px;flex:none;border-radius:50%;background:radial-gradient(circle,#2a2010 0 40%,#6b5020 40% 62%,#c9a03c 62% 100%);border:3px solid #8a6a22}
+.wheel .ring{position:absolute;inset:0;transition:transform .25s}
+.wheel span{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;text-align:center;font-weight:bold;font-size:12px;line-height:14px}
+.wheel .outer span{color:#1a1408}.wheel .inner span{color:#ffe08a}
+.wheel .hub{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#8a6a22}
+.wheel .mark{position:absolute;left:50%;top:-6px;margin-left:-6px;border:6px solid transparent;border-top:10px solid #a3402f}
+.clockface{width:180px;height:180px}
+.hidden{display:none!important}
+
+/* ---------- desktop, wide screens: big picture left, controls right ---------- */
+body.desktop.wide{align-items:flex-start}
+body.desktop.wide #game{display:grid;grid-template-columns:auto 360px;grid-template-rows:auto 1fr;align-items:start;column-gap:16px;width:auto!important;padding:10px 16px}
+body.desktop.wide #hud{grid-column:1 / -1;font-size:14px}
+body.desktop.wide #side{height:calc(100vh - 56px);gap:10px}
+body.desktop.wide #label{font-size:16px;min-height:22px}
+body.desktop.wide #msg{flex:1;max-height:none;font-size:17px;line-height:1.5}
+body.desktop.wide .slot{width:54px;height:54px}
+body.desktop.wide .slot canvas{width:44px;height:44px}
+body.desktop.wide #btns{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+body.desktop.wide #btns button{font-size:13px;padding:8px 4px}
+body.desktop .term{font-size:16px}
+.overlay .continue{background:var(--amber);color:#07090f}
+
+/* ---------- mobile build ---------- */
+body.mobile{align-items:flex-start;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body.mobile .mob{display:inline-block}
+body.mobile #game{width:100%;max-width:920px;padding:8px 10px 14px;gap:6px}
+body.mobile #hud{font-size:11px}
+body.mobile #msg{min-height:80px;max-height:28vh}
+body.mobile .slot{width:50px;height:50px}
+body.mobile .slot canvas{width:40px;height:40px}
+body.mobile #btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+body.mobile #btns button{min-height:42px;padding:6px 4px;font-size:12px}
+body.mobile #btns .show{color:var(--amber);border-color:var(--amber)}
+body.mobile button:hover{color:inherit;border-color:var(--line)}
+body.mobile button:active{color:var(--amber);border-color:var(--amber)}
+body.mobile #panel{position:fixed;inset:0;z-index:20;padding-top:52px;background:rgba(5,7,12,.97)}
+body.mobile #panelClose{position:fixed;top:10px;right:10px;min-height:40px;padding:6px 12px}
+body.mobile .dial button{min-height:38px;width:46px}
+body.mobile .keys{grid-template-columns:repeat(3,62px)}
+body.mobile .keys button{height:52px}
+body.mobile.land #game{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;max-width:none;column-gap:12px}
+body.mobile.land #hud{grid-column:1 / -1}
+body.mobile.land #side{height:calc(100vh - 40px)}
+body.mobile.land #msg{flex:1;max-height:none;min-height:40px;font-size:14px}
+body.mobile.land .slot{width:40px;height:40px}
+body.mobile.land .slot canvas{width:32px;height:32px}
+body.mobile.land #btns button{min-height:34px;padding:4px;font-size:11px}
+
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="hud"><span id="hudTitle"></span><span id="hudDiff"></span><span>Score <b id="score">0</b>/100</span><span id="clockwrap"><span id="clockLabel"></span> <b id="clock">0:00</b></span></div>
+  <div id="stage"><canvas id="scene" width="160" height="120"></canvas>
+    <div id="panel" class="hidden"><button id="panelClose">&#x2715; Back</button><div id="panelBody"></div></div>
+  </div>
+  <div id="side">
+    <div id="label"></div>
+    <div id="msg"></div>
+    <div id="bar">
+      <div id="inv"></div>
+      <div id="btns">
+        <button data-a="show" class="show">Show</button>
+        <button data-a="hint" id="hintBtn">Hint</button>
+        <button data-a="help">Help</button>
+        <button data-a="save">Save</button>
+        <button data-a="load">Load</button>
+        <button data-a="restart">Restart</button>
+        <button data-a="sound" id="soundBtn">Sound: on</button>
+      </div>
+    </div>
+  </div>
+  <div class="overlay" id="title"></div>
+  <div class="overlay hidden" id="end">
+    <h1 id="endTitle"></h1>
+    <p id="endText"></p>
+    <p id="endScore" style="color:var(--amber)"></p>
+    <div class="row"><a id="contLink" class="continue hidden" href="#"></a></div>
+    <div class="row"><button id="again">Play again</button><a href="index.html">All games</a></div>
+  </div>
+</div>
+<script>
+const MODE = "mobile";
+"use strict";
+/* =============================================================
+   PIXEL ESCAPE ENGINE
+   Shared by every game. A game file defines a global GAME object
+   (scenes, items, puzzles, hints); this file runs it.
+   MODE ("desktop" | "mobile") is set by the page template.
+   ============================================================= */
+const W = 160, H = 120;
+const cv = document.getElementById("scene"), ctx = cv.getContext("2d");
+const $msg = document.getElementById("msg"), $label = document.getElementById("label"), $inv = document.getElementById("inv");
+const $panel = document.getElementById("panel"), $pbody = document.getElementById("panelBody");
+
+let G = null, sel = null, started = false, T = 0, flash = 0, nextFlash = 6, panelType = null, pdown = null, showHotUntil = 0;
+const mouse = { x: 80, y: 60, in: false };
+
+/* ---------------- drawing helpers ---------------- */
+function r(x, y, w, h, c){ ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function span(y0, y1, fl, fr, c){ ctx.fillStyle = c; for (let y = y0; y < y1; y++){ const a = Math.round(fl(y)), b = Math.round(fr(y)); if (b > a) ctx.fillRect(a, y, b - a, 1); } }
+function hash(x, y){ let n = (x * 374761393 + y * 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+function noise(x, y, w, h, c, d, seed = 0){ ctx.fillStyle = c; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (hash(x + i + seed * 131, y + j + seed * 71) < d) ctx.fillRect(x + i, y + j, 1, 1); }
+function dither(x, y, w, h, c){ ctx.fillStyle = c; for (let j = 0; j < h; j++) for (let i = (j & 1); i < w; i += 2) ctx.fillRect(x + i, y + j, 1, 1); }
+function grad(y0, h, cols){ const bh = h / cols.length; cols.forEach((c, k) => { r(0, y0 + k * bh, W, Math.ceil(bh) + 1, c); if (k) dither(0, Math.round(y0 + k * bh), W, 2, cols[k - 1]); }); }
+function line(x0, y0, x1, y1, c, t = 1){ const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0 || 1; for (let i = 0; i <= n; i++) r(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, t, t, c); }
+function circle(cx, cy, rad, c){ span(Math.ceil(cy - rad), Math.floor(cy + rad) + 1, y => cx - Math.sqrt(Math.max(0, rad * rad - (y - cy) ** 2)), y => cx + Math.sqrt(Math.max(0, rad * rad - (y - cy) ** 2)) + 1, c); }
+const PAL = { k:"#05070c", K:"#1a1d24", g:"#4a4f57", G:"#6d737c", w:"#d8d4c8", W:"#f4f0e4", y:"#f0b44c", Y:"#ffe08a", o:"#c9a03c", O:"#8a6a22",
+  b:"#5a3b24", B:"#3d2716", n:"#7a5233", r:"#a3402f", R:"#6e2a20", s:"#8fb8c8", S:"#4d7486", f:"#e2bf98", h:"#9a9a9a", c:"#c9b28a", e:"#2e4628",
+  E:"#4f7a3a", p:"#7a4a9a", P:"#b98ad8", m:"#3dff90", M:"#1f7a4a", a:"#5ab0ff", A:"#2a5a9a", x:"#e05050", z:"#ff9ad0" };
+function spr(rows, x, y, map){ for (let j = 0; j < rows.length; j++){ const row = rows[j]; for (let i = 0; i < row.length; i++){ const ch = row[i]; if (ch === ".") continue; const col = (map && map[ch]) || PAL[ch]; if (col){ ctx.fillStyle = col; ctx.fillRect(x + i, y + j, 1, 1); } } } }
+function rain(n, x0, y0, w, h, col){
+  ctx.fillStyle = col;
+  for (let i = 0; i < n; i++){
+    const sx = hash(i, 7) * (w + 20), sp = 60 + hash(i, 3) * 40;
+    const y = (hash(i, 11) * h + T * sp) % h, x = (sx - (T * sp * 0.35)) % (w + 20);
+    const xx = x0 + ((x + w + 20) % (w + 20)) - 10, yy = y0 + y;
+    if (xx >= x0 && xx < x0 + w - 1){ ctx.fillRect(xx | 0, yy | 0, 1, 1); ctx.fillRect((xx - 1) | 0, (yy + 1) | 0, 1, 1); ctx.fillRect((xx - 1) | 0, (yy + 2) | 0, 1, 1); }
+  }
+}
+function stars(n, x0, y0, w, h, seed = 1, drift = 0){
+  for (let i = 0; i < n; i++){
+    const x = x0 + ((hash(i, seed) * w + T * drift * (0.3 + hash(i, seed + 5))) % w), y = y0 + hash(seed, i) * h;
+    const tw = Math.sin(T * (1 + hash(i, 9) * 3) + i) > 0.6;
+    r(x, y, 1, 1, tw ? "#ffffff" : hash(i, 4) < 0.5 ? "#8a93b0" : "#5a6280");
+  }
+}
+function back(label, to){ return { r: [50, 106, 60, 14], label, nav: true, click: () => go(to) }; }
+
+/* ---------------- audio (all synthesized) ---------------- */
+const AU = { c: null, muted: false };
+try { AU.muted = localStorage.getItem("pixel-escapes.muted") === "1"; } catch (e) {}
+function audioInit(){
+  if (AU.c){ if (AU.c.state === "suspended") AU.c.resume(); return; }
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  const c = AU.c = new A();
+  AU.master = c.createGain(); AU.master.gain.value = AU.muted ? 0 : 0.9; AU.master.connect(c.destination);
+  AU.sfx = c.createGain(); AU.sfx.gain.value = 0.85; AU.sfx.connect(AU.master);
+  AU.amb = c.createGain(); AU.amb.gain.value = 0.5; AU.amb.connect(AU.master);
+  AU.muffle = c.createBiquadFilter(); AU.muffle.type = "lowpass"; AU.muffle.frequency.value = 16000; AU.muffle.connect(AU.amb);
+  const len = c.sampleRate * 3;
+  AU.white = c.createBuffer(1, len, c.sampleRate); const w = AU.white.getChannelData(0); for (let i = 0; i < len; i++) w[i] = Math.random() * 2 - 1;
+  AU.brown = c.createBuffer(1, len, c.sampleRate); const b = AU.brown.getChannelData(0); let l = 0; for (let i = 0; i < len; i++){ l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; b[i] = l * 3.5; }
+  const loop = buf => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, Math.random() * 2); return s; };
+  const lfo = (f, depth, target) => { const o = c.createOscillator(); o.frequency.value = f; const g = c.createGain(); g.gain.value = depth; o.connect(g); g.connect(target); o.start(); };
+  const filt = (type, f, q) => { const x = c.createBiquadFilter(); x.type = type; x.frequency.value = f; if (q) x.Q.value = q; return x; };
+  // hiss: rain, vents, rustling leaves
+  const rhp = filt("highpass", 1500), rlp = filt("lowpass", 7000);
+  AU.hiss = c.createGain(); AU.hiss.gain.value = 0;
+  loop(AU.white).connect(rhp); rhp.connect(rlp); rlp.connect(AU.hiss); AU.hiss.connect(AU.muffle);
+  // wind: wandering band of brown noise
+  const wbp = filt("bandpass", 500, 1.2); lfo(0.09, 260, wbp.frequency); lfo(0.23, 90, wbp.frequency);
+  const wmod = c.createGain(); wmod.gain.value = 0.6; lfo(0.07, 0.4, wmod.gain);
+  AU.wind = c.createGain(); AU.wind.gain.value = 0;
+  loop(AU.brown).connect(wbp); wbp.connect(wmod); wmod.connect(AU.wind); AU.wind.connect(AU.muffle);
+  // low: slow swells (sea, river, distant rumble)
+  const slp = filt("lowpass", 420); lfo(0.11, 180, slp.frequency);
+  const smod = c.createGain(); smod.gain.value = 0.55; lfo(0.11, 0.45, smod.gain);
+  AU.low = c.createGain(); AU.low.gain.value = 0;
+  loop(AU.brown).connect(slp); slp.connect(smod); smod.connect(AU.low); AU.low.connect(AU.muffle);
+  // drone: machine hum
+  const dlp = filt("lowpass", 260); AU.drone = c.createGain(); AU.drone.gain.value = 0;
+  [55, 55.6, 110.3].forEach((f, i) => { const o = c.createOscillator(); o.type = i === 2 ? "triangle" : "sawtooth"; o.frequency.value = f; const g = c.createGain(); g.gain.value = i === 2 ? 0.1 : 0.08; o.connect(g); g.connect(dlp); o.start(); });
+  lfo(0.3, 60, dlp.frequency);
+  dlp.connect(AU.drone); AU.drone.connect(AU.muffle);
+  if (G) setEnv(G.scene);
+}
+function setEnv(s){
+  if (!AU.c) return;
+  const e = Object.assign({ hiss: 0, wind: 0, low: 0, drone: 0, muffle: 16000 }, (GAME.env && GAME.env[s]) || {}), t = AU.c.currentTime;
+  // the beds stay quiet: themed one-shot sounds (GAME.ambience) carry the atmosphere
+  ["hiss", "wind", "low", "drone"].forEach(k => AU[k].gain.setTargetAtTime(e[k] * (GAME.bedLevel || 0.3), t, 0.5));
+  AU.muffle.frequency.setTargetAtTime(e.muffle, t, 0.3);
+}
+function tone(f, dur, o = {}){
+  if (!AU.c) return;
+  const c = AU.c, t = c.currentTime + (o.at || 0), osc = c.createOscillator(), g = c.createGain();
+  osc.type = o.type || "sine"; osc.frequency.setValueAtTime(f, t);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.2, t + (o.attack || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g); g.connect(o.dest || AU.sfx); osc.start(t); osc.stop(t + dur + 0.05);
+}
+function burst(dur, o = {}){
+  if (!AU.c) return;
+  const c = AU.c, t = c.currentTime + (o.at || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = o.brown ? AU.brown : AU.white;
+  f.type = o.type || "lowpass"; f.frequency.setValueAtTime(o.f || 1000, t); if (o.q) f.Q.value = o.q;
+  if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.3, t + (o.attack || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(o.dest || AU.sfx); s.start(t, Math.random() * 2); s.stop(t + dur + 0.05);
+}
+const SFX = {
+  pickup(){ tone(660, .12, { type: "triangle", vol: .16 }); tone(990, .2, { type: "triangle", vol: .14, at: .08 }); },
+  select(){ tone(1400, .04, { type: "square", vol: .03 }); },
+  step(){ [0, .2].forEach(a => burst(.08, { f: 260, vol: .4, at: a, brown: true })); },
+  fail(){ tone(150, .14, { type: "square", vol: .05 }); tone(110, .18, { type: "square", vol: .05, at: .1 }); },
+  thump(at = 0){ burst(.2, { f: 180, vol: .55, brown: true, at }); },
+  drawer(){ burst(.3, { type: "bandpass", f: 500, to: 900, q: 2, vol: .25 }); SFX.thump(.28); },
+  unlock(){ tone(240, .06, { type: "square", vol: .1 }); burst(.04, { type: "highpass", f: 3000, vol: .3, at: .02 }); tone(70, .9, { type: "sawtooth", vol: .05, at: .3, to: 50 }); },
+  creak(at = 0){ tone(95, .5, { type: "sawtooth", vol: .06, at, to: 70 }); },
+  crack(at = 0){ burst(.09, { type: "highpass", f: 1200, vol: .5, at }); burst(.12, { f: 400, vol: .3, at, brown: true }); },
+  rustle(){ burst(.4, { type: "bandpass", f: 3000, q: .6, vol: .1, attack: .12 }); },
+  clunk(){ tone(180, .12, { type: "square", vol: .08 }); burst(.12, { f: 600, vol: .35, brown: true }); },
+  bell(at = 0, f = 392){ [1, 2.76, 5.4].forEach((m, i) => tone(f * m, 2.6 / (i + 1), { vol: .07 / (i + 1), at })); },
+  chime(){ [880, 1320, 1760].forEach((f, i) => tone(f, .9, { type: "triangle", vol: .06, at: i * .09 })); },
+  ratchet(){ for (let i = 0; i < 14; i++) burst(.025, { type: "highpass", f: 2000, vol: .25, at: i * .09 }); },
+  beep(f = 880){ tone(f, .09, { type: "square", vol: .05 }); },
+  boop(){ tone(520, .08, { type: "square", vol: .05 }); tone(780, .1, { type: "square", vol: .05, at: .08 }); },
+  denied(){ tone(220, .18, { type: "square", vol: .06 }); tone(165, .3, { type: "square", vol: .06, at: .17 }); },
+  whoosh(){ burst(.5, { type: "bandpass", f: 300, to: 2500, q: .8, vol: .35, attack: .1 }); },
+  spark(){ for (let i = 0; i < 5; i++) burst(.03, { type: "highpass", f: 4000, vol: .3, at: i * .05 + Math.random() * .03 }); },
+  match(){ burst(.06, { type: "highpass", f: 2500, vol: .35 }); burst(.6, { type: "bandpass", f: 500, to: 900, q: .8, vol: .22, at: .05, attack: .08 }); },
+  harp(f, at = 0){ tone(f, 1.4, { type: "triangle", vol: .12, at }); tone(f * 2, .8, { vol: .03, at }); },
+  thunder(delay){ if (delay < .6) burst(.25, { type: "highpass", f: 800, vol: .25, at: delay, dest: AU.muffle }); burst(3.6, { f: 240, to: 55, vol: 1.2, brown: true, at: delay + .05, attack: .15, dest: AU.muffle }); },
+  wave(at = 0){ burst(2.2, { f: 300, to: 1400, vol: .5, brown: true, attack: .7, at }); burst(1.6, { type: "highpass", f: 1800, vol: .12, attack: .5, at: at + .5 }); },
+  owl(at = 0){ tone(392, .35, { vol: .07, at, to: 370, attack: .08 }); tone(370, .55, { vol: .07, at: at + .55, to: 330, attack: .1 }); tone(392, .3, { vol: .05, at: at + 1.3, to: 360, attack: .08 }); },
+  wolf(at = 0){ tone(330, 2.4, { type: "triangle", vol: .05, at, to: 520, attack: .6 }); tone(520, 1.5, { type: "triangle", vol: .04, at: at + 2.2, to: 300, attack: .1 }); },
+  gust(){ burst(3, { type: "bandpass", f: 300, to: 900, q: .7, vol: .35, brown: true, attack: 1.2 }); },
+  groan(at = 0){ tone(48 + Math.random() * 20, 2.5, { type: "sawtooth", vol: .08, at, to: 30, attack: .6 }); tone(90, 1.5, { type: "sawtooth", vol: .03, at: at + .4, to: 70, attack: .3 }); },
+  clank(at = 0){ tone(300 + Math.random() * 200, .6, { type: "triangle", vol: .06, at }); tone(820, .3, { vol: .03, at }); burst(.08, { f: 1200, vol: .25, at }); },
+  static(){ burst(.9, { type: "bandpass", f: 1800, q: 1.5, vol: .12, attack: .05 }); for (let i = 0; i < 4; i++) tone(600 + Math.random() * 600, .1, { type: "square", vol: .02, at: .1 + i * .18 }); },
+  toll(at = 0, n = 1){ for (let i = 0; i < n; i++) SFX.bell(at + i * 2.2, 196); },
+  bark(at = 0){ for (let i = 0; i < 2; i++){ burst(.12, { type: "bandpass", f: 700, q: 2, vol: .3, at: at + i * .3, brown: true }); tone(280, .1, { type: "sawtooth", vol: .04, at: at + i * .3, to: 200 }); } },
+  cart(){ for (let i = 0; i < 12; i++) burst(.05, { f: 400, vol: .2, brown: true, at: i * .28 + Math.random() * .05 }); SFX.creak(.5); SFX.creak(2); },
+  crickets(){ const f = 4200 + Math.random() * 500; for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) tone(f, .03, { vol: .02, at: j * .4 + i * .06 }); },
+  gull(at = 0){ tone(1500, .18, { type: "sawtooth", vol: .05, at, to: 900 }); tone(1300, .24, { type: "sawtooth", vol: .04, at: at + .2, to: 780 }); },
+  hammer(){ [0, .5, 1].forEach(a => { tone(1100, .3, { type: "triangle", vol: .04, at: a }); burst(.04, { type: "highpass", f: 3000, vol: .15, at: a }); }); },
+  drip(){ tone(1400 + Math.random() * 600, .12, { vol: .05, to: 500 }); },
+  alarm(){ for (let i = 0; i < 3; i++){ tone(660, .22, { type: "square", vol: .04, at: i * .5 }); tone(440, .22, { type: "square", vol: .04, at: i * .5 + .25 }); } },
+  win(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 2.6, { type: "triangle", vol: .09, at: .3 + i * .18, attack: .05 })); SFX.bell(.3, 523); },
+  lose(){ tone(110, 3, { type: "sawtooth", vol: .07, to: 40 }); burst(2.6, { f: 500, to: 80, vol: .55, brown: true, at: .2, attack: .05 }); }
+};
+function setMuted(m){
+  AU.muted = m;
+  try { localStorage.setItem("pixel-escapes.muted", m ? "1" : "0"); } catch (e) {}
+  if (AU.c) AU.master.gain.setTargetAtTime(m ? 0 : 0.9, AU.c.currentTime, 0.05);
+  const b = document.getElementById("soundBtn"); if (b) b.textContent = "Sound: " + (m ? "off" : "on");
+}
+document.addEventListener("visibilitychange", () => { if (!AU.c) return; document.hidden ? AU.c.suspend() : AU.c.resume(); });
+
+/* ---------------- state ---------------- */
+const TOTAL = () => GAME.minutes * 60;
+const SAVE_KEY = () => GAME.id + ".save.v1";
+function fresh(){
+  const g = { scene: GAME.start, order: [], time: 0, score: 0, awarded: {}, flags: {}, ev: 0, done: false, won: false, hintsUsed: 0,
+    pz: {}, loc: Object.assign({}, GAME.locs) };
+  Object.keys(g.loc).forEach(id => { if (g.loc[id] === "inv") g.order.push(id); });
+  return g;
+}
+const F = () => G.flags;
+const has = id => G.loc[id] === "inv";
+const at = (id, s) => G.loc[id] === (s || G.scene);
+const val = v => typeof v === "function" ? v() : v;
+function award(k, p){ if (!G.awarded[k]){ G.awarded[k] = 1; G.score += p; hud(); } }
+function msg(t, cls){ $msg.innerHTML = ""; addMsg(t, cls); }
+function addMsg(t, cls){ const p = document.createElement("div"); p.textContent = t; if (cls) p.className = cls; $msg.appendChild(p); $msg.scrollTop = 0; }
+function take(id, text, pts, key){
+  G.loc[id] = "inv"; if (!G.order.includes(id)) G.order.push(id);
+  msg(text || `You take the ${GAME.items[id].name.toLowerCase()}.`);
+  SFX.pickup();
+  if (pts) award(key || id, pts);
+  renderInv();
+}
+function give(id){ G.loc[id] = "inv"; if (!G.order.includes(id)) G.order.push(id); renderInv(); }
+function consume(id){ G.loc[id] = "used"; G.order = G.order.filter(x => x !== id); if (sel === id) sel = null; renderInv(); }
+function item(id){ return GAME.items[id]; }
+
+/* ---------------- navigation ---------------- */
+function go(id){
+  const s = GAME.scenes[id];
+  if (s.dark && !GAME.hasLight()){
+    SFX.fail();
+    return msg(val(s.darkMsg) || "It's pitch black in there. You need a light.");
+  }
+  if (s.canEnter){ const why = s.canEnter(); if (why){ SFX.fail(); return msg(why); } }
+  G.scene = id; sel = null; renderInv(); SFX.step(); setEnv(id);
+  msg(val(s.enter));
+  if (s.onEnter) s.onEnter();
+}
+
+/* ---------------- end states ---------------- */
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function win(text, delay = 5000){
+  if (G.done) return;
+  G.won = true; G.done = true; G.wonAt = T; closePanel(); SFX.win();
+  msg(text);
+  setTimeout(() => endScreen(true), delay);
+}
+function lose(){
+  if (G.done) return;
+  G.done = true; closePanel(); SFX.lose();
+  msg(val(GAME.loseMsg), "storm");
+  setTimeout(() => endScreen(false), 2800);
+}
+function endScreen(won){
+  document.getElementById("endTitle").textContent = val(won ? GAME.winTitle : GAME.loseTitle);
+  document.getElementById("endText").textContent = val(won ? GAME.winText : GAME.loseText);
+  const left = Math.max(0, TOTAL() - G.time);
+  document.getElementById("endScore").textContent = `Score ${G.score}/100 · ${won ? "Time to spare " + fmt(left) + " · " : ""}Rank: ${GAME.rank(G.score, won)}`;
+  const cl = document.getElementById("contLink");
+  if (won && GAME.sequel){ cl.href = GAME.sequel.id + "-" + MODE + ".html"; cl.textContent = "Continue the story: " + GAME.sequel.title + " ▶"; cl.classList.remove("hidden"); }
+  else cl.classList.add("hidden");
+  document.getElementById("end").classList.remove("hidden");
+}
+
+/* ---------------- HUD ---------------- */
+function hintsLeft(){ return GAME.hints === Infinity ? Infinity : Math.max(0, GAME.hints - (G ? G.hintsUsed : 0)); }
+function hud(){
+  document.getElementById("score").textContent = G.score;
+  const left = TOTAL() - G.time;
+  document.getElementById("clock").textContent = G.won ? "--" : fmt(left);
+  document.getElementById("clockwrap").className = left < 180 && !G.won ? "warn" : "";
+  const hb = document.getElementById("hintBtn"), hl = hintsLeft();
+  const t = hl === Infinity ? "Hint" : `Hint (${hl})`;
+  if (hb.textContent !== t) hb.textContent = t;
+}
+
+/* ---------------- inventory UI ---------------- */
+function iconCanvas(id){
+  const c = document.createElement("canvas"); c.width = 12; c.height = 12;
+  const x = c.getContext("2d"), it = item(id), rows = val(it.icon), map = it.iconMap ? it.iconMap() : null;
+  rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") { const col = (map && map[ch]) || PAL[ch]; if (col){ x.fillStyle = col; x.fillRect(i, j, 1, 1); } } }));
+  return c;
+}
+function renderInv(){
+  $inv.innerHTML = "";
+  G.order.forEach(id => {
+    const s = document.createElement("div");
+    s.className = "slot" + (sel === id ? " sel" : "");
+    s.title = item(id).name;
+    s.appendChild(iconCanvas(id));
+    s.addEventListener("click", () => clickItem(id));
+    s.addEventListener("mouseenter", () => { $label.textContent = sel && sel !== id ? `Use ${item(sel).name} on ${item(id).name}` : item(id).name; });
+    s.addEventListener("mouseleave", () => { $label.textContent = ""; });
+    $inv.appendChild(s);
+  });
+  for (let i = G.order.length; i < 6; i++){ const s = document.createElement("div"); s.className = "slot empty"; $inv.appendChild(s); }
+}
+function clickItem(id){
+  audioInit();
+  if (!started || G.done) return;
+  if (sel && sel !== id){
+    const a = sel; sel = null;
+    if (!(GAME.combine && GAME.combine(a, id))){ SFX.fail(); msg("Those don't go together."); }
+    renderInv(); return;
+  }
+  if (sel === id){ sel = null; renderInv(); return msg("You put it away."); }
+  if (item(id).open){ SFX.select(); return openPanel(val(item(id).open)); }
+  sel = id; renderInv(); SFX.select();
+  msg(item(id).name.toUpperCase() + ": " + val(item(id).desc) + "\n\n(Selected. " + (MODE === "mobile" ? "Tap" : "Click") + " something to use it on, or " + (MODE === "mobile" ? "tap" : "click") + " it again to put it away.)");
+}
+
+/* ---------------- close-up puzzles ---------------- */
+const LET = i => String.fromCharCode(65 + ((i % 26) + 26) % 26);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+function spec(){ return panelType ? val(GAME.panels[panelType]) : null; }
+function pstate(name, init){ if (!G.pz[name]) G.pz[name] = init(); return G.pz[name]; }
+function closePanel(){ panelType = null; $panel.classList.add("hidden"); }
+function openPanel(name){
+  panelType = name; $panel.classList.remove("hidden");
+  F()["seen_" + name] = true;
+  const sp = spec(); if (sp.onOpen) sp.onOpen();
+  renderPanel();
+}
+function solvePanel(sp){
+  const st = G.pz[panelType]; if (st) st.solved = true;
+  (sp.sound || SFX.unlock)();
+  sp.onSolve();
+  if (!sp.keepOpen) setTimeout(() => { if (panelType && !G.done) closePanel(); }, 700);
+}
+function isSolved(sp){ return (sp.solved && sp.solved()) || (G.pz[panelType] && G.pz[panelType].solved); }
+const KINDS = {
+  dial: {
+    init: sp => ({ v: Array(sp.count).fill(sp.startAt || 0) }),
+    html: (sp, st) => {
+      const syms = sp.symbols;
+      return (sp.above || "") + '<div class="dials">' + st.v.map((v, i) => `<div class="dial"><button data-i="${i}" data-d="1">▲</button><div class="val"${sp.valStyle ? ` style="${sp.valStyle}"` : ""}>${syms[v]}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join("") + "</div>";
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-i]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      const i = +b.dataset.i, n = sp.symbols.length;
+      st.v[i] = (st.v[i] + +b.dataset.d + n) % n; SFX.select(); renderPanel();
+      if (st.v.map(k => sp.symbols[k]).join("|") === sp.answer.join("|")) solvePanel(sp);
+    }))
+  },
+  keypad: {
+    init: () => ({ v: "" }),
+    html: (sp, st) => (sp.above || "") + `<div class="lcd">${esc(st.v.padEnd(sp.length, "_").split("").join(""))}</div><div class="keys">` +
+      (sp.keys || "123456789C0⏎").split("").map(k => `<button data-k="${k}">${k}</button>`).join("") + "</div>",
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-k]").forEach(b => b.addEventListener("click", () => KINDS.keypad.press(sp, st, b.dataset.k))),
+    press: (sp, st, k) => {
+      if (isSolved(sp) || G.done) return;
+      if (k === "C"){ st.v = ""; SFX.select(); return renderPanel(); }
+      if (k === "⏎"){ if (st.v.length) KINDS.keypad.check(sp, st); return; }
+      if (st.v.length >= sp.length) return;
+      st.v += k; SFX.beep(700 + "0123456789".indexOf(k) * 40); renderPanel();
+      if (st.v.length === sp.length) setTimeout(() => KINDS.keypad.check(sp, st), 250);
+    },
+    check: (sp, st) => {
+      if (st.v === sp.answer) return solvePanel(sp);
+      SFX.denied(); st.v = ""; renderPanel();
+      msg(val(sp.wrong) || "The code is rejected. The display clears.");
+    }
+  },
+  seq: {
+    init: () => ({ v: [] }),
+    html: (sp, st) => {
+      const byId = id => sp.buttons.find(b => b.id === id);
+      return (sp.above || "") +
+        `<div class="seqshow">${[...Array(sp.length)].map((_, i) => { const b = st.v[i] && byId(st.v[i]); return `<span${b && b.color ? ` style="background:${b.color}"` : ""}>${b ? (b.color ? "" : esc(b.short || b.label)) : ""}</span>`; }).join("")}</div>` +
+        `<div class="seqbtns">${sp.buttons.map(b => `<button data-q="${b.id}"${b.color ? ` style="border-color:${b.color};color:${b.color}"` : ""}>${esc(b.label)}</button>`).join("")}</div>` +
+        (sp.noClear ? "" : `<div class="row"><button data-q="__clear">Start over</button></div>`);
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-q]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done || st.busy) return;
+      const id = b.dataset.q;
+      if (id === "__clear"){ st.v = []; SFX.select(); return renderPanel(); }
+      const btn = sp.buttons.find(x => x.id === id);
+      st.v.push(id); (btn.sound || SFX.select)(); renderPanel();
+      if (st.v.length === sp.length){
+        st.busy = true;
+        setTimeout(() => {
+          st.busy = false;
+          if (st.v.join("|") === sp.answer.join("|")) return solvePanel(sp);
+          SFX.fail(); st.v = []; renderPanel();
+          msg(val(sp.wrong) || "Nothing happens. Whatever you did, it wasn't right.");
+        }, 450);
+      }
+    }))
+  },
+  lights: {
+    init: sp => ({ v: sp.start.slice() }),
+    html: (sp, st) => (sp.above || "") + `<div class="grid" style="grid-template-columns:repeat(${sp.size},auto)">` +
+      st.v.map((on, i) => `<button data-l="${i}" class="${on ? "on" : "off"}">${sp.labels ? esc(sp.labels[i]) : ""}</button>`).join("") +
+      `</div><div class="row"><button data-l="reset">Reset</button></div>`,
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-l]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      if (b.dataset.l === "reset"){ st.v = sp.start.slice(); SFX.clunk(); return renderPanel(); }
+      const i = +b.dataset.l, n = sp.size, x = i % n, y = (i / n) | 0;
+      [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < n && yy < n) st.v[yy * n + xx] ^= 1; });
+      SFX.clunk(); renderPanel();
+      if (st.v.every(Boolean)) setTimeout(() => solvePanel(sp), 300);
+    }))
+  },
+  clock: {
+    init: () => ({ h: 12, m: 0 }),
+    html: (sp, st) => {
+      const ha = ((st.h % 12) + st.m / 60) * 30, ma = st.m * 6;
+      const hand = (a, len, w, c) => `<line x1="50" y1="50" x2="${50 + Math.sin(a * Math.PI / 180) * len}" y2="${50 - Math.cos(a * Math.PI / 180) * len}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+      const nums = [...Array(12)].map((_, i) => { const a = (i + 1) * 30 * Math.PI / 180; return `<text x="${50 + Math.sin(a) * 37}" y="${50 - Math.cos(a) * 37 + 3.5}" font-size="9" text-anchor="middle" fill="#2a1d10" font-family="Georgia,serif">${["I","II","III","IIII","V","VI","VII","VIII","IX","X","XI","XII"][i]}</text>`; }).join("");
+      return (sp.above || "") + `<svg class="clockface" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#e8dcc0" stroke="#8a6a22" stroke-width="4"/>${nums}${hand(ha, 22, 3.5, "#2a1d10")}${hand(ma, 33, 2, "#2a1d10")}<circle cx="50" cy="50" r="3" fill="#8a6a22"/></svg>` +
+        `<div class="dials"><button data-c="h-1">◀ Hour</button><button data-c="h1">Hour ▶</button><button data-c="m-5">◀ Minute</button><button data-c="m5">Minute ▶</button></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-c]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      const k = b.dataset.c[0], d = +b.dataset.c.slice(1);
+      if (k === "h") st.h = ((st.h - 1 + d + 12) % 12) + 1;
+      else { st.m += d; if (st.m >= 60){ st.m = 0; st.h = (st.h % 12) + 1; } if (st.m < 0){ st.m = 55; st.h = ((st.h + 10) % 12) + 1; } }
+      SFX.ratchet && burst(.03, { type: "highpass", f: 2500, vol: .2 }); renderPanel();
+      if (st.h === sp.answer[0] && st.m === sp.answer[1]) setTimeout(() => solvePanel(sp), 350);
+    }))
+  },
+  choice: {
+    init: () => ({}),
+    html: sp => (sp.above || "") + `<div class="choices">${sp.options.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join("")}</div>`,
+    bind: sp => $pbody.querySelectorAll("button[data-o]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      if (+b.dataset.o === sp.answer) return solvePanel(sp);
+      SFX.fail(); if (sp.onWrong) sp.onWrong(+b.dataset.o);
+    }))
+  },
+  terminal: {
+    init: sp => ({ lines: [val(sp.banner) || ""] }),
+    html: (sp, st) => `<div class="term"><div class="out">${esc(st.lines.join("\n"))}</div><form><span>${esc(val(sp.prompt) || ">")}</span><input autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Command"></form></div>`,
+    bind: (sp, st) => {
+      const out = $pbody.querySelector(".out"), inp = $pbody.querySelector("input");
+      out.scrollTop = out.scrollHeight;
+      $pbody.querySelector("form").addEventListener("submit", e => {
+        e.preventDefault();
+        const cmd = inp.value.trim(); if (!cmd || G.done) return;
+        st.lines.push((val(sp.prompt) || ">") + " " + cmd);
+        if (cmd.toLowerCase() === "clear") st.lines = [];
+        else { const o = sp.handle(cmd); if (o) st.lines.push(o); }
+        if (st.lines.length > 200) st.lines = st.lines.slice(-200);
+        SFX.beep(1200);
+        if (panelType) { renderPanel(); const i2 = $pbody.querySelector("input"); if (i2) i2.focus(); }
+      });
+      if (MODE === "desktop") setTimeout(() => inp.focus(), 30);
+    }
+  },
+  wheel: {
+    init: () => ({ shift: 0 }),
+    html: (sp, st) => {
+      const step = 360 / 26;
+      const ring = (R, cls) => `<div class="ring ${cls}"${cls === "inner" ? ` style="transform:rotate(${st.shift * step}deg)"` : ""}>` +
+        [...Array(26)].map((_, i) => `<span style="transform:rotate(${i * step}deg) translateY(-${R}px)">${LET(i)}</span>`).join("") + "</div>";
+      return (sp.above || "") + `<div class="wheel">${ring(82, "outer")}${ring(51, "inner")}<div class="hub"></div><div class="mark"></div></div>
+        <div class="dials"><button data-s="-1">◀ Turn</button><div class="pnote" style="min-width:10rem">Inner <b style="color:#ffe08a">A</b> sits under outer <b style="color:#ffe08a">${LET(st.shift)}</b></div><button data-s="1">Turn ▶</button></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-s]").forEach(b => b.addEventListener("click", () => { st.shift = (st.shift + +b.dataset.s + 26) % 26; SFX.select(); renderPanel(); }))
+  },
+  pages: {
+    init: () => ({ p: 0 }),
+    html: (sp, st) => `<div class="page">${sp.pages[st.p]}</div><div class="pager"><button data-p="-1"${st.p ? "" : " disabled"}>◀ Prev</button><span class="pnote">Page ${st.p + 1} of ${sp.pages.length}</span><button data-p="1"${st.p < sp.pages.length - 1 ? "" : " disabled"}>Next ▶</button></div>`,
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-p]").forEach(b => b.addEventListener("click", () => { st.p = Math.max(0, Math.min(sp.pages.length - 1, st.p + +b.dataset.p)); SFX.rustle(); renderPanel(); }))
+  },
+  info: { init: () => ({}), html: sp => val(sp.html), bind: () => {} },
+
+  /* sliding picture puzzle: sp.size (3 or 4), sp.picture() returns an SVG string, sp.px tile size */
+  slide: {
+    init: sp => {
+      const n = sp.size, N = n * n, t = [...Array(N).keys()];
+      let b = N - 1, last = -1, seed = sp.seed || 12345;
+      for (let k = 0; k < (sp.shuffle || 90); k++){
+        const nb = slideNeighbours(b, n).filter(x => x !== last);
+        seed = (seed * 16807) % 2147483647;
+        const m = nb[seed % nb.length]; t[b] = t[m]; t[m] = N - 1; last = b; b = m;
+      }
+      return { t, moves: 0 };
+    },
+    html: (sp, st) => {
+      const n = sp.size, px = sp.px || 70, url = svgURL(val(sp.picture)), N = n * n;
+      const tiles = st.t.map((k, i) => k === N - 1 && !isSolved(sp)
+        ? `<div class="stile blank"></div>`
+        : `<button class="stile" data-s="${i}" aria-label="Tile ${k + 1}" style="background-image:${url};background-size:${n * px}px ${n * px}px;background-position:${-(k % n) * px}px ${-((k / n) | 0) * px}px">${sp.numbers ? `<span>${k + 1}</span>` : ""}</button>`).join("");
+      return (sp.above || "") + `<div class="slidewrap"><div class="slide" style="grid-template-columns:repeat(${n},${px}px);grid-auto-rows:${px}px">${tiles}</div>` +
+        (sp.preview === false ? "" : `<div class="slideref"><div class="pnote">Picture</div><div style="width:${n * 22}px;height:${n * 22}px;background-image:${url};background-size:cover;border:2px solid #8a6a22"></div><div class="pnote">Moves: ${st.moves}</div></div>`) +
+        `</div><div class="row"><button data-s="reset">Shuffle again</button></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-s]").forEach(b => b.addEventListener("click", () => {
+      if (isSolved(sp) || G.done) return;
+      const n = sp.size, N = n * n;
+      if (b.dataset.s === "reset"){ Object.assign(st, KINDS.slide.init(sp)); SFX.rustle(); return renderPanel(); }
+      const i = +b.dataset.s, blank = st.t.indexOf(N - 1);
+      if (!slideNeighbours(blank, n).includes(i)){ SFX.select(); return; }
+      st.t[blank] = st.t[i]; st.t[i] = N - 1; st.moves++;
+      (sp.moveSound || SFX.clunk)(); renderPanel();
+      if (st.t.every((k, j) => k === j)) setTimeout(() => solvePanel(sp), 300);
+    }))
+  },
+
+  /* maze: sp.map is an array of strings. # wall, . floor, S start, E exit; other letters are
+     marks described in sp.marks = { X: { color, label, take() } } or doors in sp.doors = { D: () => "why blocked" | null } */
+  maze: {
+    init: sp => { let p = null; sp.map.forEach((row, y) => { const x = row.indexOf("S"); if (x >= 0) p = { x, y }; }); return { x: p.x, y: p.y, got: {}, seen: {} }; },
+    html: (sp, st) => {
+      const m = sp.map, c = sp.cell || 20, w = m[0].length * c, h = m.length * c, fog = sp.fog;
+      if (fog) for (let y = st.y - fog; y <= st.y + fog; y++) for (let x = st.x - fog; x <= st.x + fog; x++) st.seen[x + "," + y] = 1;
+      let cells = "";
+      m.forEach((row, y) => [...row].forEach((ch, x) => {
+        const key = x + "," + y, vis = !fog || st.seen[key] || isSolved(sp);
+        if (!vis){ cells += `<rect x="${x * c}" y="${y * c}" width="${c}" height="${c}" fill="#020304"/>`; return; }
+        const near = !fog || (Math.abs(x - st.x) <= fog && Math.abs(y - st.y) <= fog);
+        const wall = ch === "#";
+        cells += `<rect x="${x * c}" y="${y * c}" width="${c}" height="${c}" fill="${wall ? (sp.wall || "#3a3a44") : (sp.floor || "#141820")}" opacity="${near ? 1 : 0.45}"/>`;
+        const mark = sp.marks && sp.marks[ch], door = sp.doors && sp.doors[ch];
+        if (ch === "E") cells += `<rect x="${x * c + 3}" y="${y * c + 3}" width="${c - 6}" height="${c - 6}" fill="${sp.exitColor || "#3dff90"}"/>`;
+        else if (mark && !st.got[key]) cells += `<circle cx="${x * c + c / 2}" cy="${y * c + c / 2}" r="${c / 3.2}" fill="${mark.color || "#ffe08a"}"/>`;
+        else if (door && !(door.open && door.open())) cells += `<rect x="${x * c + 2}" y="${y * c + 2}" width="${c - 4}" height="${c - 4}" fill="${door.color || "#8a5a2a"}" stroke="#2a1d10"/>`;
+      }));
+      cells += `<circle cx="${st.x * c + c / 2}" cy="${st.y * c + c / 2}" r="${c / 2.6}" fill="${sp.player || "#f0b44c"}" stroke="#000"/>`;
+      return (sp.above || "") + `<div class="mazewrap"><svg class="maze" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${cells}</svg>` +
+        `<div class="pad"><span></span><button data-m="0,-1" aria-label="Up">▲</button><span></span><button data-m="-1,0" aria-label="Left">◀</button><span></span><button data-m="1,0" aria-label="Right">▶</button><span></span><button data-m="0,1" aria-label="Down">▼</button><span></span></div></div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-m]").forEach(b => b.addEventListener("click", () => { const [dx, dy] = b.dataset.m.split(",").map(Number); KINDS.maze.move(sp, st, dx, dy); })),
+    move: (sp, st, dx, dy) => {
+      if (isSolved(sp) || G.done) return;
+      const x = st.x + dx, y = st.y + dy, row = sp.map[y], ch = row && row[x];
+      if (!ch || ch === "#"){ SFX.thump(); return; }
+      const door = sp.doors && sp.doors[ch];
+      if (door && !(door.open && door.open())){ SFX.fail(); msg(val(door.msg) || "Something blocks the way."); return; }
+      st.x = x; st.y = y; (sp.stepSound || SFX.select)();
+      // glide: keep going straight along a plain corridor, stopping at junctions, corners, doors and marks
+      const cell = (cx, cy) => (sp.map[cy] || "")[cx];
+      const special = (cx, cy) => { const c2 = cell(cx, cy); return c2 === "E" || (sp.marks && sp.marks[c2] && !st.got[cx + "," + cy]); };
+      for (let n = 0; sp.glide !== false && n < 80 && !special(st.x, st.y); n++){
+        const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([ax, ay]) => !(ax === -dx && ay === -dy) && cell(st.x + ax, st.y + ay) && cell(st.x + ax, st.y + ay) !== "#");
+        if (open.length !== 1 || open[0][0] !== dx || open[0][1] !== dy) break;
+        const nd = sp.doors && sp.doors[cell(st.x + dx, st.y + dy)];
+        if (nd && !(nd.open && nd.open())) break;
+        st.x += dx; st.y += dy;
+        if (sp.fog) for (let yy = st.y - sp.fog; yy <= st.y + sp.fog; yy++) for (let xx = st.x - sp.fog; xx <= st.x + sp.fog; xx++) st.seen[xx + "," + yy] = 1;
+      }
+      const key = st.x + "," + st.y, ch2 = cell(st.x, st.y), mark = sp.marks && sp.marks[ch2];
+      if (mark && !st.got[key]){ st.got[key] = 1; mark.take && mark.take(); }
+      renderPanel();
+      if (ch2 === "E") setTimeout(() => solvePanel(sp), 250);
+    }
+  },
+
+  /* overlay: a see-through sheet (sp.sheet, SVG) moved and turned over a picture (sp.base, SVG)
+     until it lines up. sp.w, sp.h size; sp.step pixels per move; sp.answer [x, y, turns]; sp.start [x, y, turns] */
+  overlay: {
+    init: sp => { const s = sp.start || [0, 0, 0]; return { x: s[0], y: s[1], r: s[2] || 0 }; },
+    html: (sp, st) => {
+      const step = sp.step || 20;
+      return (sp.above || "") + `<div class="ovwrap" style="width:${sp.w}px;height:${sp.h}px">` +
+        `<div class="ovbase">${val(sp.base)}</div>` +
+        `<div class="ovsheet" style="transform:translate(${st.x * step}px,${st.y * step}px) rotate(${st.r * 90}deg)">${val(sp.sheet)}</div></div>` +
+        `<div class="ovpad"><button data-o="-1,0,0" aria-label="Slide left">◀</button><button data-o="0,-1,0" aria-label="Slide up">▲</button><button data-o="0,1,0" aria-label="Slide down">▼</button><button data-o="1,0,0" aria-label="Slide right">▶</button>` +
+        (sp.rotate ? `<button data-o="0,0,-1" aria-label="Turn left">⟲</button><button data-o="0,0,1" aria-label="Turn right">⟳</button>` : "") + `</div>`;
+    },
+    bind: (sp, st) => $pbody.querySelectorAll("button[data-o]").forEach(b => b.addEventListener("click", () => { const [dx, dy, dr] = b.dataset.o.split(",").map(Number); KINDS.overlay.move(sp, st, dx, dy, dr); })),
+    move: (sp, st, dx, dy, dr) => {
+      if (isSolved(sp) || G.done) return;
+      const lim = sp.range || 4;
+      st.x = Math.max(-lim, Math.min(lim, st.x + dx)); st.y = Math.max(-lim, Math.min(lim, st.y + dy)); st.r = (st.r + dr + 4) % 4;
+      SFX.rustle(); renderPanel();
+      const a = sp.answer;
+      if (st.x === a[0] && st.y === a[1] && st.r % 4 === (a[2] || 0)) setTimeout(() => solvePanel(sp), 400);
+    }
+  }
+};
+function slideNeighbours(i, n){ const x = i % n, y = (i / n) | 0, out = []; if (x > 0) out.push(i - 1); if (x < n - 1) out.push(i + 1); if (y > 0) out.push(i - n); if (y < n - 1) out.push(i + n); return out; }
+// single-quoted so it can sit inside a double-quoted style="" attribute
+function svgURL(svg){ return `url('data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29")}')`; }
+function renderPanel(){
+  if (!panelType) return;
+  const sp = spec(), K = KINDS[sp.kind], st = pstate(panelType, () => K.init(sp));
+  let h = sp.title ? `<div class="ptitle">${esc(val(sp.title))}</div>` : "";
+  if (isSolved(sp) && sp.solvedHtml) h += val(sp.solvedHtml);
+  else h += K.html(sp, st);
+  if (sp.note) h += `<div class="pnote">${val(sp.note)}</div>`;
+  $pbody.innerHTML = h;
+  if (!(isSolved(sp) && sp.solvedHtml)) K.bind(sp, st);
+  if (sp.after) sp.after();
+  // shrink the close-up to fit the stage, whatever the window size
+  $pbody.style.transform = "none";
+  if (sp.kind === "terminal"){
+    const term = $pbody.querySelector(".term");
+    if (term){ term.style.width = Math.min(MODE === "desktop" ? 760 : 560, $panel.clientWidth - 24) + "px"; term.style.height = Math.max(160, Math.min(MODE === "desktop" ? 520 : 330, $panel.clientHeight - 90)) + "px"; }
+  } else {
+    const s = Math.min(MODE === "desktop" ? 2.4 : 1.6, ($panel.clientHeight - 70) / $pbody.offsetHeight, ($panel.clientWidth - 24) / $pbody.offsetWidth);
+    $pbody.style.transform = `translateY(12px) scale(${s})`;
+  }
+}
+document.getElementById("panelClose").addEventListener("click", closePanel);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") return closePanel();
+  if (panelType && e.target.tagName !== "INPUT"){
+    const sp = spec();
+    if (sp && sp.kind === "keypad"){
+      const keys = sp.keys || "123456789C0⏎";
+      let k = e.key.toUpperCase();
+      if (k === "ENTER") k = "⏎"; if (k === "BACKSPACE") k = "C";
+      if (keys.includes(k)){ e.preventDefault(); KINDS.keypad.press(sp, G.pz[panelType], k); }
+    }
+    const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }[e.key];
+    if (sp && dir && sp.kind === "maze"){ e.preventDefault(); KINDS.maze.move(sp, G.pz[panelType], dir[0], dir[1]); }
+    if (sp && dir && sp.kind === "overlay" && e.key.startsWith("Arrow")){ e.preventDefault(); KINDS.overlay.move(sp, G.pz[panelType], dir[0], dir[1], 0); }
+  }
+});
+
+/* ---------------- canvas input (mouse and touch) ---------------- */
+function toScene(e){ const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * W / b.width, y: (e.clientY - b.top) * H / b.height }; }
+function hots(){ return GAME.scenes[G.scene].hot().filter(Boolean); }
+function hit(x, y){ return hots().find(h => x >= h.r[0] && x < h.r[0] + h.r[2] && y >= h.r[1] && y < h.r[1] + h.r[3]); }
+function hoverAt(p){
+  mouse.x = p.x; mouse.y = p.y; mouse.in = true;
+  const h = started && !G.done ? hit(p.x, p.y) : null;
+  cv.style.cursor = h ? "pointer" : "crosshair";
+  $label.textContent = h ? (sel ? `Use ${item(sel).name} on ${h.label}` : (h.nav ? "→ " : "") + h.label) : (sel ? `Use ${item(sel).name} on…` : " ");
+  return h;
+}
+cv.addEventListener("pointerdown", e => {
+  if (!G) return;
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  const p = toScene(e); pdown = { x: p.x, y: p.y, moved: false }; hoverAt(p);
+});
+cv.addEventListener("pointermove", e => {
+  if (!G) return;
+  if (e.pointerType === "mouse" || pdown){
+    const p = toScene(e); hoverAt(p);
+    if (pdown && Math.hypot(p.x - pdown.x, p.y - pdown.y) > 5) pdown.moved = true;
+  }
+});
+cv.addEventListener("pointerup", e => {
+  if (!pdown) return;
+  const moved = pdown.moved; pdown = null;
+  if (!moved || e.pointerType === "mouse") act(toScene(e));
+});
+cv.addEventListener("pointercancel", () => { pdown = null; });
+cv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !pdown){ mouse.in = false; $label.textContent = sel ? `Use ${item(sel).name} on…` : ""; } });
+cv.addEventListener("contextmenu", e => { e.preventDefault(); if (sel){ sel = null; renderInv(); } });
+function act(p){
+  audioInit();
+  if (!started || G.done) return;
+  mouse.x = p.x; mouse.y = p.y; mouse.in = true;
+  const h = hit(p.x, p.y);
+  if (h) $label.textContent = (sel ? `${item(sel).name} → ` : h.nav ? "→ " : "") + h.label;
+  if (sel){
+    const id = sel; sel = null; renderInv();
+    if (!h) return msg("You put it away.");
+    if (h.use && h.use(id)) return;
+    SFX.fail();
+    return msg(`Using the ${item(id).name.toLowerCase()} on that does nothing.`);
+  }
+  if (h) h.click();
+}
+
+/* ---------------- buttons ---------------- */
+function hint(){
+  const hl = hintsLeft();
+  if (hl <= 0) return msg("You're out of hints on " + GAME.difficulty + ". You're on your own now.");
+  if (GAME.hints !== Infinity) G.hintsUsed++;
+  msg("Hint: " + GAME.hint() + (GAME.hints !== Infinity ? `\n(${hintsLeft()} hint${hintsLeft() === 1 ? "" : "s"} left.)` : ""));
+  hud();
+}
+const HELP_DESKTOP = "HOW TO PLAY\n• Point at things to see what they are. Click to look at or take them.\n• Labels starting with → lead somewhere else.\n• SHOW outlines everything you can click: amber for things, blue for ways out.\n• Click an item in your bag to select it, then click something in the picture (or another item) to use it. Right-click to cancel.\n• Some items (books, notes) open up when clicked.\n• In dark places, your light follows the pointer.\n• M toggles sound. Esc closes a close-up.";
+const HELP_MOBILE = "HOW TO PLAY\n• Tap things to look at or take them.\n• Drag your finger over the picture to see what's what without acting. Labels starting with → lead somewhere else.\n• SHOW outlines everything you can touch: amber for things, blue for ways out.\n• Tap an item in your bag to select it, then tap something in the picture (or another item) to use it. Tap empty space to cancel.\n• Some items (books, notes) open up when tapped.\n• In dark places, drag your finger to move your light.\n• On iPhone, the silent switch also mutes the game.";
+const ACTIONS = {
+  hint: () => started && !G.done && hint(),
+  help: () => msg((MODE === "mobile" ? HELP_MOBILE : HELP_DESKTOP) + "\n• Difficulty: " + GAME.difficulty + ". " + (GAME.hints === Infinity ? "Unlimited hints." : GAME.hints + " hints in total.")),
+  show: () => { if (!started || G.done) return; showHotUntil = T + 2.5; SFX.select(); },
+  save: () => { if (!started) return; try { localStorage.setItem(SAVE_KEY(), JSON.stringify(G)); msg("Game saved in this browser."); } catch (e) { msg("Couldn't save: this browser is blocking storage."); } },
+  load: () => {
+    let s = null; try { s = localStorage.getItem(SAVE_KEY()); } catch (e) {}
+    if (!s) return msg("No saved game found.");
+    G = JSON.parse(s); G.wonAt = T; sel = null; started = true; audioInit(); setEnv(G.scene); hideOverlays(); renderInv(); hud();
+    if (GAME.onLoad) GAME.onLoad();
+    msg("Game restored. " + val(GAME.scenes[G.scene].enter));
+  },
+  restart: () => newGame(),
+  sound: () => { audioInit(); setMuted(!AU.muted); }
+};
+document.addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.metaKey && e.target.tagName !== "INPUT"){ audioInit(); setMuted(!AU.muted); } });
+document.querySelectorAll("#btns button").forEach(b => b.addEventListener("click", () => ACTIONS[b.dataset.a]()));
+function hideOverlays(){ closePanel(); document.getElementById("title").classList.add("hidden"); document.getElementById("end").classList.add("hidden"); }
+function newGame(){
+  G = fresh(); sel = null; started = true; audioInit(); setEnv(G.scene); hideOverlays(); renderInv(); hud();
+  msg(val(GAME.scenes[G.scene].enter) + (GAME.startMsg ? "\n\n" + val(GAME.startMsg) : ""));
+}
+
+/* ---------------- render loop ---------------- */
+function darkness(){
+  const img = ctx.getImageData(0, 0, W, H), d = img.data, tint = GAME.lightTint || [1.12, 1, 0.82];
+  const cx = mouse.in ? mouse.x : 80, cy = mouse.in ? mouse.y : 64, rad = (GAME.lightRadius || 44) + Math.sin(T * 9) * 1.2 + Math.sin(T * 23) * 0.6;
+  const amb = GAME.darkAmbient || 0.2;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    const dist = Math.hypot(x - cx, y - cy);
+    const f = dist < rad * 0.55 ? 1 : dist < rad * 0.8 ? 0.72 : dist < rad ? ((x + y) & 1 ? 0.35 : 0.5) : amb;
+    const i = (y * W + x) * 4;
+    d[i] = Math.min(255, d[i] * f * tint[0]); d[i + 1] = Math.min(255, d[i + 1] * f * tint[1]); d[i + 2] = Math.min(255, d[i + 2] * f * tint[2]);
+  }
+  ctx.putImageData(img, 0, 0);
+}
+const AMB = [];
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; T += dt;
+  if (G){
+    if (started && !G.done && !document.hidden){
+      G.time += dt;
+      const ev = GAME.events || [];
+      while (G.ev < ev.length && G.time >= ev[G.ev][0]){ addMsg(ev[G.ev][1], "storm"); G.ev++; (GAME.eventSfx || SFX.bell)(); }
+      if (G.time >= TOTAL()) lose();
+      hud();
+    }
+    const s = GAME.scenes[G.scene];
+    s.draw();
+    if (s.dark) darkness();
+    if (started && !document.hidden){
+      if (GAME.lightning){
+        nextFlash -= dt;
+        if (nextFlash <= 0){ flash = 0.18; nextFlash = 8 + Math.random() * 12; SFX.thunder(0.3 + Math.random() * 1.8); }
+      }
+      if (GAME.tick) GAME.tick(dt);
+      (GAME.ambience || []).forEach((a, i) => {
+        if (AMB[i] == null) AMB[i] = a.every[0] * Math.random() + 2;
+        AMB[i] -= dt;
+        if (AMB[i] > 0) return;
+        AMB[i] = a.every[0] + Math.random() * (a.every[1] - a.every[0]);
+        const sc = a.scenes;
+        if (sc && !(sc === "outdoor" ? s.outdoor : sc === "indoor" ? !s.outdoor : sc.includes(G.scene))) return;
+        if (a.flash && s.outdoor) flash = 0.18;
+        a.play(s);
+      });
+    }
+    if (flash > 0){ flash -= dt; if (s.outdoor){ ctx.fillStyle = "rgba(190,205,255,0.22)"; ctx.fillRect(0, 0, W, H); } }
+    if (started && T < showHotUntil){
+      const a = 0.55 + 0.45 * Math.sin(T * 9);
+      ctx.lineWidth = 1;
+      hots().forEach(h => {
+        ctx.strokeStyle = h.nav ? `rgba(143,200,230,${a})` : `rgba(255,200,90,${a})`;
+        ctx.strokeRect(h.r[0] + 0.5, h.r[1] + 0.5, h.r[2] - 1, h.r[3] - 1);
+      });
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function fit(){
+  const vw = window.innerWidth, vh = window.innerHeight;
+  if (MODE === "mobile"){
+    const land = vw > vh && vh < 600;
+    document.body.classList.toggle("land", land);
+    let w = land ? Math.min((vh - 44) * W / H, vw * 0.58) : Math.min(vw - 24, Math.max(280, (vh - 340) * W / H), 900);
+    if (w >= 480) w = Math.floor(w / W) * W;
+    w = Math.max(160, Math.floor(w));
+    cv.style.width = w + "px"; cv.style.height = Math.round(w * H / W) + "px";
+  } else {
+    const wide = vw >= 900;
+    document.body.classList.toggle("wide", wide);
+    let h;
+    if (wide){
+      h = Math.min(vh - 60, (vw - 420) * H / W);
+      h = Math.max(H * 2, Math.floor(h / 4) * 4);
+      document.getElementById("game").style.width = "";
+    } else {
+      h = Math.max(H * 2, Math.min((vw - 40) * H / W, vh - 300));
+      document.getElementById("game").style.width = Math.max(h * W / H + 24, 340) + "px";
+    }
+    cv.style.height = Math.round(h) + "px"; cv.style.width = Math.round(h * W / H) + "px";
+  }
+  if (panelType) renderPanel();
+}
+
+/* ---------------- boot ---------------- */
+function boot(){
+  document.body.classList.add(MODE);
+  if (GAME.accent) document.documentElement.style.setProperty("--amber", GAME.accent);
+  if (GAME.palette) Object.assign(PAL, GAME.palette);
+  document.title = GAME.title + (MODE === "mobile" ? " (mobile)" : "");
+  document.getElementById("hudTitle").textContent = GAME.title;
+  document.getElementById("hudDiff").textContent = GAME.difficulty;
+  document.getElementById("clockLabel").textContent = GAME.clockLabel;
+  const hintTxt = GAME.hints === Infinity ? "unlimited hints" : GAME.hints + " hints";
+  const how = MODE === "mobile"
+    ? "Tap things to look and take. Drag your finger to explore" + (GAME.darkScenes ? " (and to move your light in the dark)" : "") + ". Tap SHOW to reveal everything you can touch.<br>Tap an item in your bag, then tap something to use it on."
+    : "Point at things to see what they are. Click to look and take. SHOW outlines everything you can click.<br>Click an item in your bag, then click something to use it on.";
+  document.getElementById("title").innerHTML =
+    `<h1>${GAME.title}</h1><h2>${GAME.subtitle}</h2>` +
+    `<div class="diff">${GAME.difficulty} · ${GAME.minutes} min · ${hintTxt}</div>` +
+    GAME.intro.map(p => `<p>${p}</p>`).join("") +
+    `<p class="how">${how}<br>${GAME.goal}</p>` +
+    `<div class="row"><button id="begin">Begin</button><button id="cont" class="hidden">Continue saved game</button><a href="${GAME.home || "index.html"}">All games</a></div>`;
+  if (GAME.home) document.querySelectorAll('#end a[href="index.html"]').forEach(a => a.href = GAME.home);
+  document.getElementById("begin").addEventListener("click", newGame);
+  document.getElementById("cont").addEventListener("click", ACTIONS.load);
+  document.getElementById("again").addEventListener("click", newGame);
+  try { if (localStorage.getItem(SAVE_KEY())) document.getElementById("cont").classList.remove("hidden"); } catch (e) {}
+  $label.textContent = MODE === "mobile" ? "Drag a finger to look · tap to act" : "";
+  setMuted(AU.muted);
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", () => setTimeout(fit, 250));
+  fit();
+  G = fresh(); renderInv(); hud();
+  requestAnimationFrame(frame);
+}
+
+</script>
+<script>
+/* =============================================================
+   THE KEEPER'S LIGHT  (Normal)
+   Relight the lighthouse on Gull's Rest before the ship hits the reef.
+   Ported from the original single-file game onto the shared engine.
+   ============================================================= */
+const ICONS = {
+  lantern: ["....kkkk....","...k....k...","..kkkkkkkk..","..kOssssOk..","..kOsSSsOk..","..kOsSSsOk..","..kOssssOk..","..kOssssOk..","..kkkkkkkk..","...kOOOOk...","....kkkk....","............"],
+  matches: ["............","..r.r.r.....","..c.c.c.....","..c.c.c.....",".bbbbbbbbbb.",".bnnnnnnnnb.",".bnyyyyyynb.",".bnyrrrrynb.",".bnyyyyyynb.",".bnnnnnnnnb.",".bbbbbbbbbb.","............"],
+  bread:   ["............","............","....nnnn....","..nnccccnn..",".nccccccccn.",".ncwcccwccn.",".nccccccccn.",".nnccccccnn.","..nnnnnnnn..","............","............","............"],
+  note:    ["............","..WWWWWWW...","..WkkkkkWW..","..WWWWWWWW..","..WkkkkkkW..","..WWWWWWWW..","..WkkkkWWW..","..WWWWWWWW..","..WkkkkkkW..","..WWWWWWWW..","............","............"],
+  key:     ["............","............","............","..ooo.......",".oO.Oo......",".o...ooooooo",".oO.Oo..o.o.","..ooo...o.o.","............","............","............","............"],
+  logbook: ["............",".BBBBBBBBB..",".BnnnnnnnBW.",".BnnyyynnBW.",".BnnnnnnnBW.",".BnnnnnnnBW.",".BnnnnnnnBW.",".BnnnnnnnBW.",".BnnnnnnnBW.",".BBBBBBBBBW.","..WWWWWWWWW.","............"],
+  blanket: ["............","............",".hhhhhhhhhh.",".hGGGGGGGGh.",".hhhhhhhhhh.",".rrrrrrrrrr.",".hhhhhhhhhh.",".hGGGGGGGGh.",".hhhhhhhhhh.",".gggggggggg.","............","............"],
+  crowbar: ["........G...",".........GG.","..........G.",".........gG.","........gG..",".......gG...","......gG....",".....gG.....","....gG......","...gG.......","..gG........","..g........."],
+  oilcan:  ["............","....kk......","....gg..gg..","..ggggggg.g.","..gGGGGGg...","..gGyyyGg...","..gGyyyGg...","..gGGGGGg...","..gGGGGGg...","..ggggggg...","............","............"],
+  wick:    ["............","............","...WWWWWW...","..W......W..","..W.WWWW.W..","..W.W..W.W..","..W.W.WW.W..","..W.W....W..","..W.WWWWWW..","..W.........","..WWWWWWW...","............"],
+  handle:  ["............","..oo........","..oO........","..oo........","..oo........","..ooooooooo.","..oOOOOOOOo.","..ooooooooo.",".........oo.",".........oo.",".........kk.","............"],
+  map:     ["............",".cccccccccc.",".cSSSSeeSSc.",".cSSeeeeeSc.",".cSeeyeeeSc.",".cSeekeeSSc.",".cSSeeerSSc.",".cSSSeeSSSc.",".cSSSSSSSSc.",".cccccccccc.","............","............"],
+  morse:   ["............",".WWWWWWWWWW.",".WkWkkkWWWW.",".WWWWWWWWWW.",".WkkkWkWWWW.",".WWWWWWWWWW.",".WkWkWkkkWW.",".WWWWWWWWWW.",".WkkkWkWkWW.",".WWWWWWWWWW.","....rr......","............"],
+  wheel:   ["....oooo....","..oowwwwoo..",".owwOOOOwwo.",".owOooooOwo.","owOo....oOwo","owOo.kk.oOwo","owOo.kk.oOwo","owOo....oOwo",".owOooooOwo.",".owwOOOOwwo.","..oowwwwoo..","....oooo...."]
+};
+const LIT = { s: PAL.y, S: PAL.Y };
+const GULL = ["....ww............","...wwkw...........","..yywwww..........","...wwwww..........","....wwwwhhhh......","....wwwwhhhhhh....","...wwwwwhhhhhhhk..","...wwwwwwhhhhhhkk.","....wwwwwwwwhhh...",".....wwwwwwww....."];
+const KEEPER = [".......hhhh.........","......hhhhhh........","......hffffh........","......fkffkf........","......ffffff........",".......ffff.........",".....yyyyyyyy.......","....yyyyyyyyyy......","...yyyOyyyyOyyy.....","...yyyOyyyyOyyy.....","...yy.Oyyyy.Oyy.....","...yy.yyyyyy.yy.....","...ff.yyyyyy.ff.....","......yyyyyyyyyyyy..","......yyyyyyyyyyyyk.","......OOOOOOOOOOOkkk","..................kk"];
+
+const ITEMS = {
+  lantern: { name: "Storm lantern", desc: () => F().lanternLit ? "Your storm lantern. Its flame burns steady behind the glass." : "A brass storm lantern, full of oil but unlit. Something to light it with would help." },
+  matches: { name: "Matches", desc: "A box of strike-anywhere matches, mercifully dry. Use them on something that should burn." },
+  bread:   { name: "Heel of bread", desc: "Stale, hard enough to drive a nail. Some creature would still want it." },
+  note:    { name: "Note", desc: "\"Gone down to the cave for oil. The tank's near dry and the Ellen Rowe is due round the Teeth tonight. Back before dark. —M.T.\"\n\nThe ink is smudged by a wet thumb. Dark came an hour ago." },
+  key:     { name: "Brass key", desc: "A heavy brass key, green at the bow. Stamped: TOWER." },
+  logbook: { name: "Logbook", desc: "\"2 Dec. Wind SW, rising. That gull has stolen the crank handle AGAIN. Will coax it back with bread as usual.\"\n\"3 Dec. Glass falling fast. Lamp nearly dry. Must fetch oil from the cave store. Mind to take the bar from the shed; I boarded that door up after last winter's wreckers.\"\n\"Spare wicks locked in the boathouse chest, out of the gulls' reach. Count the flags; the lid tells the order.\"\n\"Tower key in the cellar strongbox. My way home opens it. Drew it under the board so I'd not forget.\"\n\"Hatch word on the slate, as ever. Back by the Teeth.\"\n\"Signal book locked in the fog-signal house. Combination is the drill pressures: boiler, line, horn.\"" },
+  signalbook: { name: "Signal book", desc: "The station's signal book.", open: "signalbook" },
+  map:     { name: "Sketch map", desc: "A pencil sketch of the island with a dotted route. \"My way home. —M.\"" },
+  morse:   { name: "Morse card", desc: "The telegraphist's alphabet: every letter as short and long signals." },
+  wheel:   { name: "Cipher wheel", desc: "Two brass rings of letters, one turning inside the other. For coding and decoding." },
+  blanket: { name: "Wool blanket", desc: "Heavy grey wool. Warm, even in this damp. Someone out there may need it more than you." },
+  crowbar: { name: "Crowbar", desc: "Two feet of iron with a split claw at one end. Good for things that are nailed shut." },
+  oilcan:  { name: "Oil can", desc: () => F().oilIn ? "A dented oil can, empty now." : "A dented can of colza oil, heavy and full. The lamp's reservoir is dry." },
+  wick:    { name: "Lamp wick", desc: "A flat cotton wick, new and dry. The lamp's old one will be burnt to a stump." },
+  handle:  { name: "Crank handle", desc: "An L-shaped brass handle with a square shank, polished by years of keepers' palms." }
+};
+
+Object.keys(ITEMS).forEach(k => { if (ICONS[k]) ITEMS[k].icon = ICONS[k]; });
+ITEMS.lantern.iconMap = () => F().lanternLit ? LIT : null;
+ITEMS.oilcan.icon = () => F().oilIn ? ICONS.oilcan.map((row, j) => j === 5 || j === 6 ? "..gGGGGGg..." : row) : ICONS.oilcan;
+ITEMS.signalbook.icon = ICONS.logbook; ITEMS.signalbook.iconMap = () => ({ B: "#1e3a5a", n: "#2c5585", y: "#c9a03c" });
+ITEMS.map.open = "map"; ITEMS.wheel.open = "wheel"; ITEMS.morse.open = "morsecard";
+
+Object.assign(SFX, {
+  pry(){ SFX.creak(0); SFX.crack(.45); SFX.creak(.6); SFX.crack(1); SFX.crack(1.3); SFX.thump(1.5); },
+  squawk(at = 0){ tone(1500, .18, { type: "sawtooth", vol: .06, at, to: 900 }); tone(1300, .24, { type: "sawtooth", vol: .05, at: at + .2, to: 780 }); },
+  flap(){ for (let i = 0; i < 9; i++) burst(.06, { type: "bandpass", f: 700, q: .7, vol: .22, at: .35 + i * .1 }); },
+  pour(){ for (let i = 0; i < 10; i++) tone(170 + Math.random() * 150, .08, { vol: .12, at: i * .13, to: 120 }); },
+  ignite(){ burst(1, { type: "bandpass", f: 300, to: 1200, q: .7, vol: .3, attack: .25, at: .2 }); tone(220, 1.4, { vol: .06, to: 440, attack: .4, at: .2 }); },
+  boom(){ burst(2.4, { f: 170, to: 60, vol: .9, brown: true, attack: .35, dest: AU.muffle }); },
+  crackle(){ for (let i = 0; i < 6; i++) burst(.015, { type: "highpass", f: 2500, vol: .08 + Math.random() * .1, at: Math.random() * 1.5 }); },
+  foghorn(){ tone(98, 2.6, { type: "sawtooth", vol: .12, attack: .35 }); tone(147, 2.6, { type: "sawtooth", vol: .06, attack: .35 }); tone(98, .9, { type: "sawtooth", vol: .08, at: 2.4, to: 80 }); }
+});
+
+function lightLantern(){
+  if (F().lanternLit) return msg("The lantern is already lit.");
+  F().lanternLit = true; award("lantern", 5); renderInv(); SFX.match();
+  msg("You shelter a match inside your coat, strike it on the third try, and touch it to the wick. The lantern catches, and a warm circle of light opens around you.");
+}
+function unlockDoor(){
+  if (F().doorOpen) return msg("It's already open.");
+  F().doorOpen = true; SFX.unlock();
+  msg("The brass key turns with a grinding protest. You haul the door open, and wind howls past you up the hollow throat of the tower.");
+}
+function pryBoards(){
+  F().boardsOff = true; award("boards", 10); SFX.pry();
+  msg("You set the crowbar's claw behind the top plank and lean. A shriek of nails, then another, then another, and the boards come away in a shower of splinters.");
+}
+function feedGull(){
+  consume("bread"); F().gullGone = true; award("gull", 5); SFX.squawk(); SFX.flap();
+  msg("You toss the bread down the stair. The gull's head snaps round. With a scream of pure greed she launches off the nest, catches the crust before it hits the steps, and beats away through the broken pane.\n\nIn the abandoned nest, something brass gleams.");
+}
+function giveBlanket(){
+  consume("blanket"); F().keeperWarm = true; award("blanket", 5); SFX.rustle();
+  msg("You tuck the wool blanket around the keeper's shoulders. \"Bless you,\" she says, her teeth chattering a little less. \"Now go. Light that lamp.\"");
+}
+function lampUse(id){
+  if (id === "wick"){ consume("wick"); F().wickIn = true; award("fitwick", 5); SFX.rustle(); return msg("You pick out the charred stump and thread the new wick into the burner, trimming it square."); }
+  if (id === "oilcan"){
+    if (F().oilIn) return msg("The reservoir is already full.");
+    F().oilIn = true; award("fill", 5); renderInv(); SFX.pour();
+    return msg("You unscrew the reservoir cap and tip the can. Thick yellow oil glugs in until it shows at the brim.");
+  }
+  if (id === "matches"){
+    if (F().lampLit) return msg("It's already burning.");
+    if (!F().wickIn){ SFX.fail(); return msg("The burner holds only a charred stump of wick. There's nothing there to take a flame."); }
+    if (!F().oilIn){ SFX.match(); return msg("The wick flares, gutters, and dies. The reservoir is bone dry."); }
+    F().lampLit = true; award("lamp", 5); SFX.match(); SFX.ignite();
+    return msg("A blue flicker, and then the lamp blooms white and the great lens throws it a hundredfold into the night.\n\nBut a fixed light means nothing to a captain. Gull's Rest flashes. The lens has to turn.");
+  }
+  if (id === "lantern") return msg("Your lantern's flame is too small to reach into the burner. Matches would do better.");
+  return false;
+}
+function turnCrank(){
+  if (!F().lampLit || !F().handleOn) SFX.clunk();
+  if (!F().handleOn) return msg("The gear's square socket is empty. Without its crank handle you can't get any purchase, and the lens weighs as much as a cart-horse.");
+  if (!F().lampLit) return msg("The lens grinds round a few degrees. But there's no flame behind it. A turning lens around a dark lamp is just glass.");
+  if (F().lensTurning) return msg("The lens is turning steadily. Now the captain needs to know which light this is.");
+  F().lensTurning = true; SFX.ratchet();
+  msg("You throw your weight on the crank. The great lens shudders, catches, and begins to turn. The beam sweeps out across the water.\n\nBut the ship holds her course. Every light on this coast sweeps; to her captain, a nameless light could be any of them, or a wrecker's lantern. Gull's Rest must flash its own call sign. Beside the lamp, a shutter lever waits.");
+}
+const MORSE = { A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.", H: "....", I: "..", J: ".---", K: "-.-", L: ".-..", M: "--",
+  N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.", S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--.." };
+const prettyMorse = arr => arr.map(s => s === "." ? "·" : s === "-" ? "—" : " / ").join(" ").replace(/\s+\/\s+/g, "  /  ");
+function sendSignal(){
+  const M = F().morse || [];
+  if (!M.length || G.sending) return;
+  closePanel();
+  const U = 0.22, on = []; let t = 0.3;
+  for (const s of M){
+    if (s === "/"){ t += U * 2; continue; }
+    const d = s === "." ? U : U * 3;
+    on.push([t, t + d]);
+    burst(.03, { type: "highpass", f: 3000, vol: .25, at: t }); tone(620, d, { vol: .1, at: t, attack: .01 });
+    t += d + U;
+  }
+  const seq = M.join("");
+  G.sending = { start: T, on };
+  msg("You work the shutter lever: " + prettyMorse(M) + "\nThe lamp blinks your signal out across the water...");
+  setTimeout(() => {
+    G.sending = null;
+    if (G.done) return;
+    if (seq === "--./.-.") keeperWin();
+    else { SFX.fail(); F().morse = []; msg("The ship's lights hold their course, straight for the Teeth. Whatever you flashed, it wasn't Gull's Rest's call sign."); }
+  }, (t + 0.8) * 1000);
+}
+function keeperTalk(){
+  if (!F().talked){
+    F().talked = true;
+    return msg("\"You'll be the relief keeper. Good timing. Terrible, but good.\" She winces, gripping her ankle. \"Slipped on the weed coming for oil. Never mind me. Oil's behind those boards; I nailed them up against wreckers. Spare wicks are locked in the boathouse chest. Tower key's in the cellar strongbox, and the hatch to the lamp has its own lock. It's all in my logbook. And the crank handle...\" she scowls, \"...that thieving gull on the landing has it again. She'll trade anything for bread.\"" + (F().keeperWarm ? "" : "\n\nShe shivers violently. \"Cold as charity down here.\""));
+  }
+  let h;
+  if (!has("key") && !F().doorOpen) h = has("map") ? "\"The strongbox's arrow lock? Walk my way home on that map. Every straight stretch is one arrow.\"" : "\"Tower key's in the cellar strongbox. The way to open it is drawn under the loose board in my bedroom.\"";
+  else if (!F().boardsOff) h = "\"Bar's in the shed. Get those boards off.\"";
+  else if (!has("oilcan") && !F().oilIn) h = "\"Oil's right there in the store. Take the full can.\"";
+  else if (!has("wick") && !F().wickIn) h = "\"The boathouse chest: count my flags, colour by colour. The stripes on the lid give the order.\"";
+  else if (!F().hatchOpen) h = "\"The hatch word? Count the Teeth from the jetty, and turn each letter back that many.\"";
+  else if (!F().gullGone) h = "\"That gull will sell her soul for bread. There's a heel on my kitchen table.\"";
+  else h = "\"Wick, oil, flame, then turn the lens. Go!\"";
+  msg(h + (F().keeperWarm ? "" : " She's shaking with cold."));
+}
+
+function waves(x0, y0, w, h){
+  r(x0, y0, w, h, "#0e2433");
+  for (let y = y0 + 2; y < y0 + h; y += 4){
+    const off = (T * (4 + (y % 3)) + y * 7) % 14;
+    for (let x = x0 - 14; x < x0 + w; x += 14){ const xx = x + off; if (xx >= x0 && xx + 5 <= x0 + w) r(xx, y, 5, 1, y % 8 ? "#14374a" : "#3e6a7c"); }
+  }
+}
+function shipPos(){
+  if (G.won){ const dt = T - (G.wonAt || T); return { x: G.shipX + dt * 6, away: true }; }
+  return { x: 150 - (G.time / TOTAL()) * 104, away: false };
+}
+function ship(x, y){
+  r(x, y, 8, 2, "#05070c"); r(x + 1, y + 2, 6, 1, "#05070c");
+  r(x + 3, y - 8, 1, 8, "#05070c"); r(x + 1, y - 7, 2, 5, "#4a4f57"); r(x + 4, y - 7, 3, 5, "#4a4f57");
+  if (Math.sin(T * 4) > -0.3) r(x + 3, y - 9, 1, 1, "#ffe08a");
+}
+function tower(cx, top, bottom, w0, w1, lit){
+  span(top, bottom, y => cx - (w0 + (w1 - w0) * (y - top) / (bottom - top)) / 2, y => cx + (w0 + (w1 - w0) * (y - top) / (bottom - top)) / 2, "#d8d4c8");
+  const bh = (bottom - top);
+  r(cx - w1 / 2, top + bh * 0.35, w1, Math.max(1, bh * 0.08), "#a3402f");
+  r(cx - w1 / 2, top + bh * 0.7, w1, Math.max(1, bh * 0.08), "#a3402f");
+  r(cx - w0 / 2 - 1, top - 4, w0 + 2, 4, lit ? "#ffe08a" : "#1d2533");
+  r(cx - w0 / 2 - 2, top - 6, w0 + 4, 2, "#2b2f36");
+  r(cx - 1, top - 8, 2, 2, "#2b2f36");
+}
+
+const KL_SCENES = {
+  jetty: {
+    name: "The Jetty", outdoor: true,
+    enter: "The jetty. Rain needles sideways off the sea, and above you the lighthouse stands black against the sky. A path zigzags up the cliff.",
+    draw(){
+      grad(0, 60, ["#06080f", "#0a0f1c", "#0f1628", "#151e35"]);
+      noise(0, 0, W, 30, "#121a2e", 0.25, 1);
+      waves(0, 58, W, 62);
+      // reef
+      [[34, 62], [40, 61], [46, 63], [52, 62]].forEach(([x, y]) => { r(x, y, 4, 2, "#05070c"); if (Math.sin(T * 3 + x) > 0.5) r(x - 1, y + 2, 6, 1, "#8fb8c8"); });
+      ship(shipPos().x, 60);
+      // cliff
+      span(14, 120, () => 0, y => 56 + (y - 14) * 0.28, "#2b2f36");
+      for (let y = 14; y < 120; y++) for (let x = 0; x < 56 + (y - 14) * 0.28; x++){ const h = hash(x, y); if (h < 0.22) r(x, y, 1, 1, "#3a3e45"); else if (h > 0.88) r(x, y, 1, 1, "#1f2228"); }
+      waves(84, 108, 76, 12); // keep sea in front of cliff foot on right
+      r(0, 12, 58, 3, "#23361f"); noise(0, 10, 58, 3, "#2e4628", 0.5, 4);
+      tower(32, 6, 13, 5, 7, F().lampLit);
+      // path
+      line(58, 94, 22, 72, "#5c4a36", 2); line(22, 72, 48, 44, "#5c4a36", 2); line(48, 44, 28, 14, "#5c4a36", 2);
+      // pier
+      r(40, 92, 96, 5, "#60666f"); r(40, 97, 96, 6, "#4a4f57");
+      for (let x = 40; x < 136; x += 8) r(x, 97, 1, 6, "#2b2f36");
+      [48, 72, 96, 120].forEach(x => r(x, 103, 3, 10, "#2b2f36"));
+      // boat
+      const bob = Math.sin(T * 2) > 0 ? 1 : 0;
+      span(104 + bob, 110 + bob, y => 100 + (y - 104 - bob), y => 134 - (y - 104 - bob), "#5a3b24");
+      r(100, 104 + bob, 34, 1, "#7a5233"); line(108, 103 + bob, 120, 108 + bob, "#7a5233");
+      // post + lantern
+      r(124, 74, 3, 18, "#3d2716"); r(123, 73, 5, 1, "#5a3b24"); r(118, 76, 7, 1, "#3d2716");
+      if (at("lantern")) spr(ICONS.lantern, 113, 77);
+      // boathouse at the end of the pier
+      r(136, 92, 24, 5, "#60666f"); r(136, 97, 24, 6, "#4a4f57");
+      r(138, 66, 22, 26, "#2a1f17"); for (let x = 140; x < 160; x += 4) r(x, 66, 1, 26, "#1a130d");
+      r(135, 62, 25, 4, "#1a1510"); r(144, 76, 10, 16, "#3d2716"); r(151, 83, 1, 2, "#c9a03c");
+      rain(70, 0, 0, W, H, "#4c5a75");
+    },
+    hot: () => [
+      at("lantern") && { r: [112, 76, 12, 12], label: "Storm lantern", click: () => take("lantern", "You unhook the storm lantern from the post. It's full of oil, but unlit.") },
+      { r: [10, 12, 52, 84], label: "Cliff path", nav: true, click: () => go("path") },
+      { r: [134, 60, 26, 34], label: "Boathouse", nav: true, click: () => go("boathouse") },
+      { r: [27, 0, 12, 14], label: "Lighthouse", click: () => msg(F().lampLit ? "The lamp is burning." : "Ninety feet of whitewashed stone, and the lamp room at its crown utterly dark.") },
+      { r: [98, 102, 38, 10], label: "Rowboat", click: () => msg("Your hired rowboat, shipping water. It won't carry you back across that sea tonight. Not until the light is lit.") },
+      { r: [122, 72, 6, 20], label: "Mooring post", click: () => msg("A tarred mooring post, scarred by years of rope.") },
+      { r: [30, 56, 130, 34], label: "The sea", click: () => msg("Out past the point, four black rocks, the Teeth of the reef, break the swell into white. Further out, a ship's light labours through the storm.") }
+    ]
+  },
+
+  path: {
+    name: "Cliff Path", outdoor: true,
+    enter: "The cliff top. The keeper's cottage huddles under the tower. To the east, steps cut down toward a sea cove.",
+    draw(){
+      grad(0, 50, ["#06080f", "#0a0f1c", "#0f1628"]);
+      tower(70, 8, 46, 10, 14, F().lampLit);
+      waves(100, 44, 60, 76);
+      span(44, 120, () => 0, y => 116 + (y - 44) * 0.35, "#1d2b1a");
+      noise(0, 44, 145, 76, "#2e4628", 0.18, 5); noise(0, 44, 145, 76, "#14200f", 0.12, 6);
+      span(44, 120, y => 116 + (y - 44) * 0.35, y => 120 + (y - 44) * 0.35, "#3a3e45");
+      // cottage
+      r(18, 32, 40, 16, "#6d737c"); noise(18, 32, 40, 16, "#5a5f68", 0.3, 7);
+      span(23, 33, y => 16 + (33 - y) * 0.8, y => 60 - (33 - y) * 0.8, "#2b2f3a");
+      r(48, 16, 4, 10, "#4a4f57");
+      for (let i = 0; i < 4; i++){ const sy = 14 - ((T * 4 + i * 4) % 16); r(49 + Math.sin(T + i) * 2, sy, 2, 1, "#3a4152"); }
+      r(25, 37, 6, 5, Math.sin(T * 5) > 0.8 ? "#8a6a3a" : "#7a5a2a"); r(38, 38, 6, 10, "#3d2716");
+      // path & steps
+      line(80, 120, 80, 92, "#5c4a36", 3); line(80, 92, 46, 50, "#5c4a36", 3); line(80, 92, 124, 72, "#5c4a36", 3);
+      for (let k = 0; k < 7; k++) r(124 + k * 3, 72 + k * 6, 10, 2, "#60666f");
+      noise(0, 60, 40, 30, "#0e1a0b", 0.25, 8);
+      // fog-signal house, with its horn pointing out to sea
+      line(80, 104, 40, 92, "#5c4a36", 2);
+      r(6, 72, 34, 24, "#7a3b2a"); for (let y = 74; y < 96; y += 3) for (let x = 6 + ((y / 3) & 1) * 3; x < 40; x += 6) r(x, y, 1, 1, "#5a2a1e");
+      span(62, 73, y => 23 - (y - 62) * 1.6, y => 23 + (y - 62) * 1.6, "#2b2f3a");
+      r(26, 82, 8, 14, "#3d2716"); r(10, 78, 6, 6, "#1a1d24");
+      span(64, 74, y => 40 - (y - 64) * 0.4, y => 46 + (y - 64) * 0.4, "#8a8a84"); r(38, 66, 4, 8, "#6d737c");
+      rain(60, 0, 0, W, H, "#4c5a75");
+    },
+    hot: () => [
+      { r: [4, 60, 44, 38], label: "Fog-signal house", nav: true, click: () => go("fog") },
+      { r: [10, 10, 74, 44], label: "Keeper's cottage", nav: true, click: () => go("yard") },
+      { r: [116, 62, 44, 50], label: "Steps down to the cove", nav: true, click: () => go("cave") },
+      back("Back to the jetty", "jetty")
+    ]
+  },
+
+  fog: {
+    name: "Fog-signal House",
+    enter: () => "A brick hut that smells of coal smoke and brass polish. A squat boiler, three pressure gauges on a pipe, the great foghorn's throat running out through the wall, and a steel cabinet" + (F().fogOpen ? ", standing open." : " with a three-dial lock."),
+    draw(){
+      r(0, 0, W, 92, "#5a2e22"); for (let y = 0; y < 92; y += 4){ r(0, y, W, 1, "#4a2418"); for (let x = ((y / 4) & 1) * 4; x < W; x += 8) r(x, y, 1, 4, "#4a2418"); }
+      r(0, 92, W, 28, "#2b2f36"); for (let y = 96; y < H; y += 6) r(0, y, W, 1, "#1f2228");
+      r(8, 44, 32, 48, "#3a3e45"); r(8, 44, 32, 3, "#4a4f57"); r(14, 70, 20, 10, "#140804");
+      for (let i = 0; i < 6; i++) r(15 + i * 3, 74 + hash(i, Math.floor(T * 6)) * 3, 2, 4, i % 2 ? "#f0b44c" : "#c0502a");
+      r(22, 10, 6, 34, "#2b2f36");
+      r(40, 38, 76, 3, "#8a6a22");
+      ["HORN", "BOILER", "LINE"].forEach((lb, i) => { const cx = 56 + i * 24, v = [9, 6, 2][i]; r(cx - 1, 37, 2, 2, "#8a6a22"); circle(cx, 28, 8, "#c9a03c"); circle(cx, 28, 6, "#e8e4d8"); const a = (-135 + v * 27) * Math.PI / 180; line(cx, 28, cx + Math.sin(a) * 5, 28 - Math.cos(a) * 5, "#a3402f"); });
+      span(50, 72, y => 122 - (72 - y) * 0.2, () => 160, "#8a8a84"); r(118, 46, 4, 32, "#6d737c"); r(100, 60, 18, 4, "#8a6a22");
+      r(98, 54, 3, 12, "#3d2716"); r(96, 52, 7, 3, "#a3402f");
+      r(124, 66, 30, 26, "#4a5260"); r(124, 66, 30, 2, "#6d737c");
+      if (F().fogOpen){ r(126, 68, 26, 22, "#11151b"); if (at("signalbook")){ r(132, 78, 12, 8, "#1e3a5a"); r(133, 79, 10, 1, "#c9a03c"); } }
+      else { r(138, 68, 1, 24, "#2a3038"); [130, 136, 142].forEach(x => r(x, 76, 4, 4, "#c9a03c")); }
+    },
+    hot: () => [
+      F().fogOpen && at("signalbook") && { r: [128, 74, 20, 14], label: "Signal book", click: () => { take("signalbook", "You take the station's signal book, a blue clothbound ledger of flags, lights and codes."); openPanel("signalbook"); } },
+      { r: [122, 64, 34, 30], label: F().fogOpen ? "Open cabinet" : "Steel cabinet", click: () => F().fogOpen ? msg("Oily rags and a spare horn reed.") : openPanel("fogcab") },
+      { r: [44, 16, 72, 26], label: "Pressure gauges", click: () => openPanel("gauges") },
+      { r: [92, 48, 14, 18], label: "Foghorn lever", click: () => { SFX.foghorn(); msg("You haul the lever. The horn lets out a vast, mournful BWAAAAH that you feel in your ribs. Out at sea, nobody can hear it over the storm. They need the light."); } },
+      { r: [6, 40, 36, 52], label: "Boiler", click: () => msg("A squat coal boiler, banked low. Enough pressure for the horn, not much more.") },
+      back("Back to the cliff path", "path")
+    ]
+  },
+
+  yard: {
+    name: "Keeper's Yard", outdoor: true,
+    enter: () => "A walled yard. The cottage door stands ajar to the left; a tarred shed leans on the right. Ahead, the lighthouse door " + (F().doorOpen ? "stands open." : "is shut fast."),
+    draw(){
+      grad(0, 30, ["#06080f", "#0b1020"]);
+      // tower
+      r(58, 0, 46, 82, "#d8d4c8"); r(58, 0, 5, 82, "#a9a59a"); r(99, 0, 5, 82, "#a9a59a"); r(58, 10, 46, 5, "#a3402f");
+      noise(58, 0, 46, 82, "#c4c0b4", 0.15, 9);
+      r(68, 44, 26, 38, "#8a877e");
+      if (F().doorOpen){ r(70, 46, 22, 36, "#05070c"); r(70, 46, 4, 36, "#3d2716"); }
+      else { r(70, 46, 22, 36, "#3d2716"); r(70, 54, 22, 2, "#1a1d24"); r(70, 70, 22, 2, "#1a1d24"); r(86, 61, 3, 5, "#c9a03c"); r(87, 63, 1, 2, "#05070c"); }
+      // cottage
+      r(0, 24, 54, 58, "#6d737c"); noise(0, 24, 54, 58, "#5a5f68", 0.3, 10); r(0, 16, 58, 8, "#2b2f3a");
+      r(20, 46, 16, 36, "#3d2716"); r(26, 46, 10, 36, "#1a1208"); dither(27, 50, 8, 30, "#4a2e14");
+      r(5, 36, 8, 8, "#3a2a14"); r(8, 36, 1, 8, "#2b2f36");
+      // shed
+      r(110, 40, 50, 42, "#2a1f17"); for (let x = 112; x < 160; x += 6) r(x, 40, 1, 42, "#1a130d");
+      r(106, 36, 54, 5, "#1a1510"); r(124, 52, 16, 30, "#3d2716"); r(137, 66, 1, 2, "#c9a03c");
+      // ground
+      r(0, 82, W, 38, "#34342f"); noise(0, 82, W, 38, "#3f3f39", 0.3, 11);
+      [[24, 98, 22], [96, 108, 18], [120, 92, 14]].forEach(([x, y, w]) => { r(x, y, w, 3, "#1e2c3a"); if (Math.sin(T * 6 + x) > 0.7) r(x + 4, y + 1, 3, 1, "#5a6a85"); });
+      r(50, 90, 3, 1, "#2e4628"); r(64, 100, 4, 1, "#2e4628");
+      rain(60, 0, 0, W, H, "#4c5a75");
+    },
+    hot: () => [
+      { r: [18, 44, 20, 38], label: "Cottage", nav: true, click: () => go("kitchen") },
+      { r: [68, 42, 26, 40], label: F().doorOpen ? "Into the lighthouse" : "Lighthouse door", nav: F().doorOpen,
+        click: () => F().doorOpen ? go("base") : (SFX.clunk(), msg("Oak, iron-banded, with a big brass lock. Locked.")),
+        use: id => id === "key" ? (unlockDoor(), true) : id === "crowbar" ? (msg("Oak and iron. The crowbar would break first."), true) : false },
+      { r: [122, 50, 20, 32], label: "Tar shed", nav: true, click: () => go("shed") },
+      back("Back to the cliff path", "path")
+    ]
+  },
+
+  kitchen: {
+    name: "Cottage Kitchen",
+    enter: "A low kitchen, still warm from a dying stove. Whoever left, left within the last few hours.",
+    draw(){
+      r(0, 0, W, 84, "#6b5a48"); noise(0, 0, W, 84, "#5e4f3f", 0.25, 12); r(0, 6, W, 3, "#3d2716");
+      r(0, 84, W, 36, "#3d2a1c"); for (let y = 88; y < 120; y += 6) r(0, y, W, 1, "#2a1d12");
+      r(56, 100, 26, 12, "#5c4030"); r(56, 100, 26, 1, "#2a1d12"); r(56, 111, 26, 1, "#2a1d12"); r(56, 100, 1, 12, "#2a1d12"); r(81, 100, 1, 12, "#2a1d12");
+      r(67, 104, 4, 3, "#c9a03c"); r(68, 105, 2, 1, "#5c4030");
+      // door
+      r(2, 40, 14, 44, "#2a1d12"); r(4, 42, 10, 42, "#0b1020"); rain(8, 4, 42, 10, 42, "#4c5a75");
+      // stove
+      r(28, 0, 5, 50, "#1a1d24"); r(18, 50, 26, 3, "#2b2f36"); r(20, 53, 22, 31, "#1a1d24"); r(24, 66, 14, 8, "#05070c");
+      for (let i = 0; i < 9; i++){ const on = Math.sin(T * 7 + i * 2.1) > 0.2; r(25 + (i * 5) % 12, 70 + (i % 3), 1, 1, on ? "#f0b44c" : "#c2552a"); }
+      // table
+      r(50, 68, 50, 4, "#7a5233"); r(53, 72, 3, 14, "#5a3b24"); r(94, 72, 3, 14, "#5a3b24");
+      r(60, 66, 16, 2, "#d8d4c8"); r(62, 65, 12, 1, "#a9a59a");
+      if (at("bread")) spr(["..nnnn..", ".nccccn.", "ncwccccn", ".nnnnnn."], 64, 61);
+      if (at("note")){ r(80, 66, 10, 2, "#f4f0e4"); r(81, 65, 8, 1, "#f4f0e4"); r(82, 66, 6, 1, "#7d8594"); }
+      // ladder stair
+      r(100, 0, 14, 10, "#1a1208"); r(102, 8, 2, 76, "#5a3b24"); r(110, 8, 2, 76, "#5a3b24");
+      for (let y = 14; y < 84; y += 7) r(102, y, 10, 1, "#7a5233");
+      // dresser
+      r(116, 28, 38, 56, "#5a3b24"); r(118, 34, 34, 2, "#3d2716"); r(118, 48, 34, 2, "#3d2716");
+      [121, 129, 137, 145].forEach(x => { r(x, 28, 5, 6, "#d8d4c8"); r(x + 1, 29, 3, 4, "#8fb8c8"); });
+      [122, 134].forEach(x => r(x, 42, 8, 6, "#a9a59a"));
+      if (F().drawerOpen){
+        r(117, 63, 36, 9, "#7a5233"); r(119, 63, 32, 3, "#2a1d12");
+        if (at("matches")){ r(124, 62, 9, 3, "#d8c070"); r(124, 62, 2, 1, "#a3402f"); }
+      } else { r(119, 62, 32, 7, "#7a5233"); r(134, 65, 2, 2, "#c9a03c"); }
+    },
+    hot: () => [
+      at("bread") && { r: [62, 59, 14, 7], label: "Heel of bread", click: () => take("bread", "You pocket the heel of stale bread.") },
+      at("note") && { r: [79, 63, 13, 6], label: "Note", click: () => take("note", "You take the note. It reads:\n\n" + ITEMS.note.desc) },
+      F().drawerOpen && at("matches") && { r: [122, 60, 14, 7], label: "Matches", click: () => take("matches", "You take the box of matches. Dry, thank heaven.") },
+      { r: [116, 58, 38, 16], label: "Drawer", click: () => {
+          if (F().drawerOpen) return msg(at("matches") ? "Matches, string, candle-ends." : "String and candle-ends.");
+          F().drawerOpen = true; G.loc.matches = "kitchen"; SFX.drawer();
+          msg("You slide the drawer open. Inside, among bits of string and candle-ends: a box of matches.");
+        } },
+      { r: [116, 26, 38, 32], label: "Dresser", click: () => msg("Plates, cups, a tin of tea. Nothing out of place.") },
+      { r: [16, 48, 30, 38], label: "Stove", click: () => msg("A black iron stove. A few coals still glow.") },
+      { r: [50, 64, 50, 22], label: "Table", click: () => msg("Scrubbed pale with sand and years.") },
+      { r: [98, 0, 18, 86], label: "Stair up", nav: true, click: () => go("bedroom") },
+      { r: [54, 98, 30, 16], label: "Trapdoor to the cellar", nav: true, click: () => go("cellar") },
+      { r: [0, 38, 18, 48], label: "Out to the yard", nav: true, click: () => go("yard") }
+    ]
+  },
+
+  bedroom: {
+    name: "Bedroom",
+    enter: "A cramped room under the eaves: a neat bed, a writing desk under the window, a braided rug.",
+    draw(){
+      r(0, 0, W, 90, "#8c7a62"); noise(0, 0, W, 90, "#7d6c56", 0.2, 13);
+      span(0, 40, () => 0, y => 40 - y, "#3d2a1c"); span(0, 40, y => 120 + y, () => W, "#3d2a1c");
+      // window
+      r(64, 12, 32, 28, "#3d2716"); r(66, 14, 28, 24, flash > 0 ? "#3a4570" : "#0b1020"); rain(10, 66, 14, 28, 24, "#4c5a75");
+      r(79, 14, 2, 24, "#3d2716"); r(66, 25, 28, 2, "#3d2716");
+      // desk
+      r(60, 52, 40, 4, "#7a5233"); r(62, 56, 3, 26, "#5a3b24"); r(95, 56, 3, 26, "#5a3b24");
+      if (at("logbook")){ r(70, 48, 16, 4, "#5a3b24"); r(71, 47, 14, 2, "#e8dcc0"); r(78, 47, 1, 2, "#a9a59a"); }
+      // bed
+      r(4, 48, 4, 32, "#5a3b24"); r(4, 64, 52, 14, "#5a3b24"); r(6, 58, 48, 8, "#d8d4c8"); r(8, 55, 12, 5, "#f4f0e4"); r(22, 57, 32, 8, "#4d7486");
+      if (at("blanket")){ r(40, 53, 14, 6, "#9a9a9a"); r(40, 55, 14, 1, "#a3402f"); r(40, 58, 14, 1, "#6d737c"); }
+      // floor
+      r(0, 90, W, 30, "#4a3424"); for (let y = 94; y < 120; y += 5) r(0, y, W, 1, "#3a2818");
+      if (F().rugMoved){
+        if (F().boardUp){ r(70, 99, 18, 3, "#140c06"); r(90, 104, 18, 3, "#6a4a34"); if (at("map")){ r(73, 99, 9, 2, "#c9b28a"); r(75, 99, 3, 1, "#8a7a50"); } }
+        else { r(70, 99, 18, 3, "#6a4a34"); r(70, 98, 18, 1, "#2a1810"); }
+        span(98, 112, y => 8 + (y % 3), y => 46 - (y % 2), "#7a3b2a"); r(10, 102, 34, 2, "#c4a050"); r(10, 107, 34, 1, "#c4a050");
+      } else {
+        r(52, 94, 56, 14, "#7a3b2a"); r(54, 97, 52, 2, "#c4a050"); r(54, 103, 52, 2, "#c4a050"); r(52, 94, 3, 3, "#5a2a1a");
+      }
+      // hatch
+      r(124, 92, 28, 10, "#140c06"); r(130, 92, 2, 10, "#5a3b24"); r(144, 92, 2, 10, "#5a3b24");
+    },
+    hot: () => [
+      at("logbook") && { r: [68, 45, 20, 8], label: "Logbook", click: () => take("logbook", "You take the logbook. The last entries read:\n\n" + ITEMS.logbook.desc) },
+      at("blanket") && { r: [38, 51, 18, 9], label: "Wool blanket", click: () => take("blanket", "You take the thick wool blanket.") },
+      F().boardUp && at("map") && { r: [68, 96, 20, 8], label: "Folded paper", click: () => { take("map", "You unfold a scrap of brown paper: a pencil sketch map of the island, with a dotted route. Click it in your bag to look again."); openPanel("map"); } },
+      F().rugMoved && !F().boardUp && { r: [66, 95, 26, 9], label: "Loose floorboard", click: () => {
+          F().boardUp = true; G.loc.map = "bedroom"; SFX.creak(); SFX.thump(.4);
+          msg("You hook your fingers under the board and lift. It comes up easily. In the hollow beneath lies a folded square of paper.");
+        }, use: id => id === "crowbar" ? (F().boardUp = true, G.loc.map = "bedroom", SFX.creak(), msg("You lever the board up. Beneath it lies a folded square of paper."), true) : false },
+      !F().rugMoved && { r: [50, 92, 60, 18], label: "Braided rug", click: () => {
+          F().rugMoved = true; SFX.rustle(); SFX.thump(.15);
+          msg("You drag the rug aside. One floorboard beneath it sits a little proud of the others, its edges worn by fingers.");
+        } },
+      F().rugMoved && { r: [6, 96, 44, 18], label: "Rug", click: () => msg("Rucked up where you left it.") },
+      { r: [64, 12, 32, 28], label: "Window", click: () => msg("Rain streams down the glass. Through it, the dark bulk of the tower.") },
+      { r: [58, 50, 44, 34], label: "Desk", click: () => msg("A writing desk ringed with old tea stains.") },
+      { r: [2, 46, 56, 34], label: "Bed", click: () => msg("Made with naval precision.") },
+      { r: [120, 88, 36, 18], label: "Stair down", nav: true, click: () => go("kitchen") }
+    ]
+  },
+
+  shed: {
+    name: "Tar Shed",
+    enter: "The shed smells of tar and hemp. Coils of line hang from pegs; an old drum rusts in the corner.",
+    draw(){
+      r(0, 0, W, 86, "#2a1f17"); for (let x = 0; x < W; x += 10) r(x, 0, 1, 86, "#1a130d");
+      noise(0, 0, W, 86, "#33261c", 0.15, 14);
+      r(0, 86, W, 34, "#3a3026"); noise(0, 86, W, 34, "#2a221a", 0.3, 15);
+      r(4, 10, 24, 14, "#0b1020"); r(15, 10, 2, 14, "#1a130d"); rain(6, 4, 10, 24, 14, "#4c5a75");
+      [[24, 40], [44, 38]].forEach(([cx, cy]) => { r(cx - 1, cy - 10, 2, 4, "#5a3b24"); r(cx - 7, cy - 6, 14, 14, "#8a7a50"); r(cx - 4, cy - 3, 8, 8, "#2a1f17"); r(cx - 7, cy - 1, 14, 1, "#6a5a38"); });
+      // saw
+      r(132, 30, 20, 5, "#6d737c"); for (let x = 132; x < 152; x += 2) r(x, 35, 1, 1, "#6d737c"); r(150, 28, 5, 9, "#5a3b24");
+      // drum
+      r(100, 52, 24, 34, "#6e3a20"); r(100, 58, 24, 2, "#4a2614"); r(100, 76, 24, 2, "#4a2614"); r(100, 50, 24, 3, "#7e4a2a");
+      noise(100, 78, 24, 8, "#2a1f17", 0.4, 16);
+      if (at("crowbar")){ line(70, 86, 80, 46, "#6d737c", 2); r(80, 44, 3, 2, "#6d737c"); r(82, 46, 1, 2, "#6d737c"); }
+    },
+    hot: () => [
+      at("crowbar") && { r: [64, 42, 24, 46], label: "Crowbar", click: () => take("crowbar", "You heft the crowbar. Two feet of honest iron.") },
+      { r: [96, 48, 32, 40], label: "Oil drum", click: () => msg("Empty. Rusted clean through at the bottom. Whatever oil it held has soaked into the floor.") },
+      { r: [10, 26, 46, 30], label: "Rope", click: () => msg("Good hemp line, coiled neatly. You've no use for it tonight.") },
+      { r: [130, 26, 26, 12], label: "Saw", click: () => msg("A rusty bow saw. Not what you need.") },
+      back("Back to the yard", "yard")
+    ]
+  },
+
+  cave: {
+    name: "Sea Cave", dark: true,
+    enter: () => F().metKeeper ? "The sea cave. The surf booms in its throat." : "The steps wind down into a sea cave. Something moves against the rocks.",
+    draw(){
+      r(0, 0, W, H, "#1e2128"); noise(0, 0, W, H, "#2b2f36", 0.35, 17); noise(0, 0, W, H, "#14161b", 0.2, 18);
+      r(0, 80, W, 26, "#2a2e33"); noise(0, 80, W, 26, "#384048", 0.25, 19); noise(0, 84, W, 20, "#1e3a22", 0.12, 20);
+      waves(0, 104, W, 16);
+      // doorway
+      r(72, 32, 32, 48, "#14161b");
+      if (F().boardsOff){ r(76, 36, 24, 44, "#05070c"); r(64, 84, 14, 2, "#5a3b24"); r(84, 86, 16, 2, "#5a3b24"); r(102, 83, 10, 2, "#5a3b24"); }
+      else { r(76, 36, 24, 44, "#05070c"); [42, 54, 66].forEach(y => { r(72, y, 32, 4, "#5a3b24"); r(72, y, 32, 1, "#7a5233"); r(74, y + 1, 1, 1, "#9a9a9a"); r(101, y + 1, 1, 1, "#9a9a9a"); }); }
+      // stairs
+      for (let k = 0; k < 9; k++) r(118 + k * 4, 80 - k * 7, 14, 3, "#454a52");
+      // keeper
+      spr(KEEPER, 14, 62);
+      if (F().keeperWarm){ r(16, 68, 14, 7, "#9a9a9a"); r(16, 70, 14, 1, "#a3402f"); }
+      else if (Math.sin(T * 20) > 0.6) r(21, 62, 1, 1, "#9a9a9a");
+    },
+    hot: () => [
+      { r: [12, 58, 30, 30], label: "The keeper", click: keeperTalk,
+        use: id => id === "blanket" ? (giveBlanket(), true) : id === "bread" ? (msg("\"Keep it. That gull wants it more than I do.\""), true) : false },
+      { r: [70, 32, 36, 50], label: F().boardsOff ? "Oil store" : "Boarded doorway", nav: F().boardsOff,
+        click: () => F().boardsOff ? go("store") : msg("Three thick planks nailed across a doorway. Well nailed. You'd need a lever."),
+        use: id => id === "crowbar" && !F().boardsOff ? (pryBoards(), true) : false },
+      { r: [114, 14, 46, 72], label: "Stairs up", nav: true, click: () => go("path") },
+      { r: [0, 104, W, 16], label: "The sea", click: () => msg("It surges almost to your boots, then drags back hissing.") }
+    ]
+  },
+
+  store: {
+    name: "Oil Store", dark: true,
+    enter: "A dry, close chamber cut into the rock. Shelves of bottles and cork floats.",
+    draw(){
+      r(0, 0, W, H, "#24272e"); noise(0, 0, W, H, "#31353d", 0.3, 21); noise(0, 0, W, H, "#181a20", 0.2, 22);
+      r(0, 90, W, 30, "#2f3238");
+      [36, 58].forEach(y => { r(14, y, 60, 3, "#5a3b24"); for (let x = 16; x < 72; x += 6) r(x, y - 7, 3, 7, (x / 6) % 2 ? "#2e4a3a" : "#3a4a5a"); });
+      [[100, 40], [110, 44], [120, 38]].forEach(([x, y]) => { r(x, y, 5, 5, "#a3402f"); r(x + 1, y + 1, 2, 1, "#c4604a"); });
+      if (at("oilcan")){ r(92, 72, 16, 18, "#4a4f57"); r(92, 72, 16, 1, "#6d737c"); r(95, 77, 10, 6, "#f0b44c"); r(105, 66, 2, 6, "#4a4f57"); r(95, 69, 8, 2, "#2b2f36"); }
+    },
+    hot: () => [
+      at("oilcan") && { r: [88, 64, 24, 28], label: "Oil can", click: () => take("oilcan", "You heave up the oil can. Heavy, full, and sloshing.", 5, "oil") },
+      { r: [10, 26, 66, 36], label: "Shelves", click: () => msg("Empty bottles, cork floats, a coil of fuse. Nothing you need.") },
+      back("Back to the cave", "cave")
+    ]
+  },
+
+  base: {
+    name: "Tower Base",
+    enter: "The inside of the tower: a hollow drum of whitewashed stone, loud with wind. An iron stair spirals up.",
+    draw(){
+      for (let x = 0; x < W; x++){ const d = Math.abs(x - 80); r(x, 0, 1, 92, d > 66 ? "#7e7b73" : d > 46 ? "#a9a59a" : "#c8c4b8"); }
+      noise(0, 0, W, 92, "#9a968c", 0.08, 23);
+      r(0, 92, W, 28, "#3a3e45"); for (let x = 0; x < W; x += 16) r(x + ((x / 16) % 2) * 8, 92, 1, 28, "#2b2f36"); r(0, 104, W, 1, "#2b2f36");
+      // stair
+      r(118, 0, 4, 92, "#1a1d24");
+      for (let k = 0; k < 12; k++){ const y = 88 - k * 8; r(k % 2 ? 96 : 122, y, 24, 2, "#2b2f36"); }
+      line(96, 88, 146, 0, "#4a4f57");
+      // shelf
+      r(10, 48, 46, 3, "#5a3b24"); r(14, 51, 2, 5, "#3d2716"); r(50, 51, 2, 5, "#3d2716");
+      r(16, 36, 20, 12, "#a3402f"); r(19, 40, 14, 4, "#f0b44c");
+      if (at("wick")){ r(40, 42, 11, 6, "#e8dcc0"); r(43, 44, 5, 2, "#b5b1a5"); }
+      r(20, 82, 8, 10, "#a3402f"); r(32, 82, 8, 10, "#a3402f"); r(20, 82, 8, 2, "#c9b28a"); r(32, 82, 8, 2, "#c9b28a");
+      r(60, 68, 14, 24, "#4d7486"); r(60, 68, 14, 1, "#2b2f36"); r(66, 68, 1, 24, "#2b2f36"); dither(61, 70, 4, 6, "#8fb8c8");
+    },
+    hot: () => [
+      at("wick") && { r: [38, 39, 15, 11], label: "Lamp wick", click: () => take("wick", "You take a new lamp wick from beside the tin.", 5) },
+      { r: [14, 34, 24, 16], label: "Tin box", click: () => msg("Stencilled LAMP SUNDRIES. Chimneys, a trimming knife, polish, but no wicks. Pasted inside the lid: SPARE WICKS IN BOATHOUSE CHEST (DRY).") },
+      { r: [16, 80, 26, 14], label: "Sand buckets", click: () => msg("For fires. Hopefully not needed.") },
+      { r: [58, 66, 18, 28], label: "Spare panes", click: () => msg("Spare glass for the lamp room. Handle with care.") },
+      { r: [92, 0, 60, 92], label: "Stair up", nav: true, click: () => go("landing") },
+      back("Out to the yard", "yard")
+    ]
+  },
+
+  landing: {
+    name: "Stair Landing",
+    enter: () => F().gullGone ? "The landing. The nest on the sill is empty now." : "Halfway up, the stair pauses at a deep window. A huge herring gull sits in a nest on the sill, glaring.",
+    draw(){
+      r(0, 0, W, H, "#8a877e");
+      for (let y = 0; y < H; y += 10){ r(0, y, W, 1, "#6d6a62"); for (let x = ((y / 10) % 2) * 10; x < W; x += 20) r(x, y, 1, 10, "#6d6a62"); }
+      r(46, 14, 68, 52, "#4a4740");
+      r(52, 18, 56, 44, flash > 0 ? "#3a4570" : "#0b1020"); waves(52, 50, 56, 12); rain(14, 52, 18, 56, 32, "#4c5a75");
+      span(18, 30, y => 84 + (y - 18), () => 108, "#4a4740"); line(84, 18, 96, 30, "#c8c4b8");
+      r(79, 18, 2, 44, "#2b2f36"); r(52, 39, 56, 2, "#2b2f36");
+      r(44, 64, 72, 6, "#a9a59a");
+      r(62, 58, 36, 7, "#5c4a36"); noise(60, 56, 40, 9, "#3d2716", 0.25, 24); r(64, 58, 1, 1, "#c4b08a"); r(92, 57, 2, 1, "#c4b08a");
+      if (!F().gullGone){ spr(GULL, 70, 44 + (Math.sin(T * 3) > 0.6 ? 1 : 0)); if (at("handle") && Math.sin(T * 5) > 0.7) r(89, 59, 1, 1, "#ffe08a"); }
+      else if (at("handle")){ r(73, 57, 10, 2, "#c9a03c"); r(81, 55, 2, 4, "#c9a03c"); if (Math.sin(T * 4) > 0.6) r(75, 57, 1, 1, "#ffe08a"); }
+      for (let k = 0; k < 6; k++) r(120 + k * 6, 60 - k * 10, 12, 2, "#2b2f36");
+      for (let k = 0; k < 4; k++) r(4 + k * 8, 92 + k * 7, 18, 2, "#2b2f36");
+    },
+    hot: () => [
+      !F().gullGone && { r: [66, 42, 30, 20], label: "Herring gull", click: () => {
+          SFX.squawk();
+          if (!F().sawGull){ F().sawGull = true; return msg("A herring gull the size of a small dog, with a beak hooked like a gaff. Something brass glints beneath her."); }
+          msg("You reach toward the nest. The gull explodes upward in a storm of wings and beak, and you snatch your hand back, bleeding. You'll need to tempt her away.");
+        }, use: id => id === "bread" ? (feedGull(), true) : id === "crowbar" ? (msg("You wave the crowbar. She screams and stays put. Force won't shift her; temptation might."), true) : false },
+      F().gullGone && at("handle") && { r: [66, 52, 28, 10], label: "Crank handle", click: () => take("handle", "You lift the brass crank handle out of the nest.", 5) },
+      { r: [60, 54, 40, 12], label: "Nest", click: () => msg(F().gullGone ? "Weed and string." : "The gull is sitting on it, and on something brass.") },
+      { r: [50, 16, 60, 40], label: "Broken window", click: () => msg("The broken pane has let the gulls in for years, by the look of it.") },
+      { r: [116, 0, 44, 66], label: "Stair up", nav: true, click: () => go("watch") },
+      { r: [0, 84, 44, 36], label: "Stair down", nav: true, click: () => go("base") }
+    ]
+  },
+
+  boathouse: {
+    name: "Boathouse",
+    enter: "A tarred boathouse at the end of the pier. Signal flags hang drying on two lines overhead, and a sea chest sits padlocked beside the slip.",
+    draw(){
+      r(0, 0, W, 86, "#3a2a1c"); for (let x = 0; x < W; x += 9) r(x, 0, 1, 86, "#2a1d12"); noise(0, 0, W, 86, "#45321f", 0.12, 30);
+      r(0, 5, W, 3, "#2a1d12");
+      waves(30, 86, 70, 34);
+      r(0, 84, 30, 36, "#5a3b24"); r(100, 84, 60, 36, "#5a3b24");
+      for (let y = 88; y < H; y += 6){ r(0, y, 30, 1, "#3d2716"); r(100, y, 60, 1, "#3d2716"); }
+      const bob = Math.sin(T * 1.6) > 0 ? 1 : 0;
+      span(94 + bob, 102 + bob, y => 40 + (y - 94 - bob) * 1.5, y => 90 - (y - 94 - bob) * 1.5, "#7a5233"); r(40, 94 + bob, 50, 1, "#a3402f");
+      // oars & window
+      line(6, 40, 22, 78, "#7a5233", 2); r(4, 36, 4, 6, "#7a5233");
+      r(130, 46, 20, 14, "#0b1020"); r(139, 46, 2, 14, "#2a1d12"); rain(6, 130, 46, 20, 14, "#4c5a75");
+      // signal flags: count them by colour
+      const COL = { R: "#a3402f", B: "#3a5a9a", Y: "#e0b030", W: "#e8e4d8", G: "#3f7a3a" };
+      [[14, "RYBRGW"], [32, "YRGYRB"]].forEach(([y, seq], li) => {
+        line(2, y, 158, y + 2, "#c9b28a");
+        [...seq].forEach((ch, i) => {
+          const x = 10 + i * 25 + li * 10, yy = y + 1 + Math.round(x / 158 * 2), sway = Math.sin(T * 2 + i * 1.3 + li) > 0.55 ? 1 : 0;
+          for (let k = 0; k < 8; k++) r(x + (k > 4 ? sway : 0), yy + k, 8 - k, 1, COL[ch]);
+        });
+      });
+      // sea chest, with the colour order painted on its front
+      r(110, 74, 40, 18, "#5a3b24"); r(110, 74, 40, 3, "#7a5233"); r(110, 91, 40, 1, "#2a1d12");
+      ["#3a5a9a", "#a3402f", "#e8e4d8", "#e0b030"].forEach((c, i) => r(115 + i * 8, 79, 6, 8, c));
+      if (F().chestOpen){
+        r(110, 62, 40, 12, "#3d2716"); r(112, 74, 36, 3, "#1a1208");
+        if (at("wick")){ r(116, 72, 11, 3, "#e8dcc0"); r(118, 73, 5, 1, "#b5b1a5"); }
+        if (at("wheel")){ r(132, 70, 8, 6, "#c9a03c"); r(134, 72, 4, 2, "#8a6a22"); }
+      } else { r(128, 88, 5, 6, "#c9a03c"); r(129, 86, 3, 2, "#8a6a22"); }
+    },
+    hot: () => [
+      F().chestOpen && at("wick") && { r: [113, 68, 16, 10], label: "Lamp wick", click: () => take("wick", "You take a spare lamp wick, dry in its oilcloth.") },
+      F().chestOpen && at("wheel") && { r: [129, 66, 14, 12], label: "Cipher wheel", click: () => take("wheel", "You take the brass cipher wheel: two rings of letters, one turning inside the other. Click it in your bag to use it.") },
+      { r: [108, 70, 44, 26], label: "Sea chest", click: () => F().chestOpen ? msg("The chest stands open. Oilcloth, and the smell of tar.") : openPanel("chest"),
+        use: id => id === "crowbar" ? (SFX.clunk(), msg("The chest is bound in iron. You'd wreck the crowbar before the lock."), true) : false },
+      { r: [0, 8, W, 36], label: "Signal flags", click: () => msg("Two lines of signal pennants hung up to dry: reds, blues, yellows, greens and a white.") },
+      { r: [34, 90, 64, 14], label: "Dinghy", click: () => msg("A little dinghy with no oars in her. You're not rowing anywhere in this.") },
+      { r: [128, 44, 24, 18], label: "Window", click: () => msg("Rain, and the black water heaving at the end of the pier.") },
+      back("Back to the jetty", "jetty")
+    ]
+  },
+
+  cellar: {
+    name: "Cellar", dark: true,
+    enter: "A low stone cellar under the kitchen, smelling of apples and lamp soot. On a barrel sits an iron strongbox.",
+    draw(){
+      r(0, 0, W, H, "#2a2620"); noise(0, 0, W, H, "#36302a", 0.3, 31);
+      for (let y = 0; y < 90; y += 8){ r(0, y, W, 1, "#1e1b17"); for (let x = ((y / 8) % 2) * 10; x < W; x += 20) r(x, y, 1, 8, "#1e1b17"); }
+      r(0, 90, W, 30, "#24201b"); noise(0, 90, W, 30, "#2e2a24", 0.3, 32);
+      r(66, 0, 2, 92, "#5a3b24"); r(78, 0, 2, 92, "#5a3b24"); for (let y = 6; y < 92; y += 8) r(66, y, 14, 1, "#7a5233");
+      [[8, 62], [28, 66]].forEach(([x, y]) => { r(x, y, 18, 30, "#6e4a2a"); r(x, y + 5, 18, 2, "#3d2716"); r(x, y + 22, 18, 2, "#3d2716"); r(x + 2, y, 1, 30, "#8a6a40"); });
+      r(112, 30, 44, 3, "#5a3b24"); r(112, 50, 44, 3, "#5a3b24");
+      for (let x = 114; x < 154; x += 8){ r(x, 23, 6, 7, "#a3402f"); r(x, 43, 6, 7, "#c9a03c"); r(x, 23, 6, 1, "#c9b28a"); r(x, 43, 6, 1, "#c9b28a"); }
+      r(96, 80, 26, 20, "#6e4a2a"); r(96, 86, 26, 2, "#3d2716");
+      r(98, 66, 22, 14, "#3a3e45"); r(98, 66, 22, 2, "#4a4f57"); r(98, 72, 22, 1, "#2b2f36");
+      if (F().boxOpen){ r(98, 58, 22, 8, "#2b2f36"); r(100, 66, 18, 3, "#05070c"); if (at("key")) r(104, 66, 7, 2, "#c9a03c"); }
+      else { r(107, 74, 5, 6, "#c9a03c"); r(108, 72, 3, 2, "#8a6a22"); r(109, 76, 1, 2, "#05070c"); }
+    },
+    hot: () => [
+      F().boxOpen && at("key") && { r: [98, 60, 24, 10], label: "Brass key", click: () => take("key", "You lift out the heavy brass key stamped TOWER.") },
+      { r: [94, 56, 30, 28], label: "Strongbox", click: () => F().boxOpen ? msg("Empty felt.") : openPanel("strongbox"),
+        use: id => id === "crowbar" ? (SFX.clunk(), msg("You jam the crowbar in and heave. The strongbox doesn't even notice."), true) : id === "map" ? (openPanel("map"), true) : false },
+      { r: [110, 20, 48, 36], label: "Preserves", click: () => msg("Jars of plum jam and pickled samphire, labelled in a square hand.") },
+      { r: [6, 58, 42, 38], label: "Barrels", click: () => msg("Apples, and one barrel of salt cod. Nothing useful.") },
+      { r: [62, 0, 22, 92], label: "Ladder up", nav: true, click: () => go("kitchen") }
+    ]
+  },
+
+  watch: {
+    name: "Watch Room",
+    enter: () => "The watch room, just below the lantern: a slate on the wall, a desk with a telegraph key, and a ladder up to a hatch" + (F().hatchOpen ? ", open now." : " fastened with a lettered lock."),
+    draw(){
+      for (let x = 0; x < W; x++){ const d = Math.abs(x - 80); r(x, 0, 1, 92, d > 66 ? "#3d2a1c" : d > 46 ? "#5a3b24" : "#6b4a2c"); }
+      for (let x = 4; x < W; x += 12) r(x, 0, 1, 92, "#2a1d12");
+      r(0, 92, W, 28, "#3a3e45"); for (let y = 96; y < H; y += 6) r(0, y, W, 1, "#2b2f36");
+      // slate
+      r(12, 20, 40, 32, "#5a3b24"); r(14, 22, 36, 28, "#1d2420");
+      r(18, 26, 18, 1, "#c8c4b8"); for (let i = 0; i < 5; i++){ r(18 + i * 6, 33, 4, 1, "#c8c4b8"); r(18 + i * 6, 34, 1, 3, "#c8c4b8"); r(21 + i * 6, 35, 1, 2, "#c8c4b8"); }
+      r(18, 43, 3, 1, "#c8c4b8"); r(19, 42, 1, 3, "#c8c4b8"); r(23, 43, 20, 1, "#9a968c");
+      // desk & telegraph
+      r(10, 66, 50, 4, "#7a5233"); r(12, 70, 3, 22, "#5a3b24"); r(55, 70, 3, 22, "#5a3b24");
+      r(24, 60, 14, 6, "#2b2f36"); r(28, 58, 8, 2, "#c9a03c"); r(36, 56, 2, 3, "#1a1d24");
+      if (at("morse")){ r(58, 42, 12, 9, "#e8e4d8"); r(63, 41, 2, 2, "#a3402f"); for (let y = 44; y < 50; y += 2){ r(60, y, 3, 1, "#3d2716"); r(65, y, 3, 1, "#3d2716"); } }
+      // barometer
+      r(70, 24, 12, 12, "#c9a03c"); r(72, 26, 8, 8, "#e8e4d8"); line(76, 30, 73, 33, "#a3402f");
+      // ladder & hatch
+      r(108, 10, 2, 82, "#4a4f57"); r(120, 10, 2, 82, "#4a4f57"); for (let y = 16; y < 92; y += 8) r(108, y, 14, 1, "#6d737c");
+      if (F().hatchOpen){ r(100, 0, 30, 10, "#0b1020"); rain(6, 100, 0, 30, 10, "#4c5a75"); r(100, 9, 30, 1, "#2a1d12"); }
+      else { r(100, 0, 30, 10, "#3d2716"); r(100, 8, 30, 2, "#2a1d12"); r(111, 5, 8, 5, "#c9a03c"); for (let i = 0; i < 4; i++) r(112 + i * 2, 6, 1, 3, "#8a6a22"); }
+      for (let k = 0; k < 4; k++) r(4 + k * 8, 96 + k * 6, 18, 2, "#2b2f36");
+    },
+    hot: () => [
+      { r: [10, 18, 44, 36], label: "Slate", click: () => openPanel("slate"), use: id => id === "wheel" ? (openPanel("wheel"), true) : false },
+      { r: [98, 0, 34, 14], label: F().hatchOpen ? "Up to the lamp room" : "Hatch lock", nav: F().hatchOpen,
+        click: () => F().hatchOpen ? go("lamproom") : openPanel("hatch"),
+        use: id => id === "crowbar" ? (SFX.clunk(), msg("The hatch is a hand's breadth of oak. The crowbar just bounces off."), true) : id === "wheel" ? (openPanel("wheel"), true) : false },
+      { r: [104, 14, 22, 78], label: F().hatchOpen ? "Up to the lamp room" : "Ladder", nav: F().hatchOpen,
+        click: () => F().hatchOpen ? go("lamproom") : msg("The ladder climbs to the hatch, and the hatch is locked.") },
+      at("morse") && { r: [56, 40, 16, 13], label: "Morse card", click: () => { take("morse", "You unpin the telegraphist's Morse card from the wall. Click it in your bag to read it."); openPanel("morsecard"); } },
+      { r: [20, 54, 22, 14], label: "Telegraph key", click: () => { SFX.select(); setTimeout(SFX.select, 140); setTimeout(SFX.select, 420); msg("You tap the key. Nothing comes back. The line to the mainland went down with the storm."); } },
+      { r: [66, 20, 20, 20], label: "Barometer", click: () => msg("The needle has fallen almost off the dial. STORMY, it says, unnecessarily.") },
+      { r: [0, 92, 40, 28], label: "Stair down", nav: true, click: () => go("landing") }
+    ]
+  },
+
+  lamproom: {
+    name: "Lamp Room",
+    enter: () => "The summit of the tower. The great lens stands in the centre, ringed by rain-streaked glass. " + (F().handleOn ? "" : "A square socket on the gear waits for a crank handle."),
+    draw(){
+      grad(0, 46, ["#06080f", "#0b1020", "#111a30"]); waves(0, 46, W, 24);
+      [[30, 48], [36, 47], [42, 49], [48, 48]].forEach(([x, y]) => { r(x, y, 4, 2, "#05070c"); if (Math.sin(T * 3 + x) > 0.4) r(x - 1, y + 2, 6, 1, "#8fb8c8"); });
+      ship(shipPos().x, 50);
+      rain(30, 0, 0, W, 66, "#3c4a65");
+      [0, 38, 120, 158].forEach(x => r(x, 0, 2, 66, "#1a1d24")); r(0, 0, W, 3, "#1a1d24"); r(0, 32, 58, 2, "#1a1d24"); r(102, 32, 58, 2, "#1a1d24");
+      r(0, 66, W, 54, "#2b2f36"); for (let y = 72; y < H; y += 5) r(0, y, W, 1, "#1f2228"); r(0, 64, W, 2, "#4a4f57");
+      // pedestal & gear
+      r(64, 86, 32, 26, "#4a4f57"); r(60, 80, 40, 6, "#c9a03c"); for (let x = 60; x < 100; x += 3) r(x, 85, 2, 1, "#8a6a22");
+      r(96, 86, 14, 14, "#8a6a22"); r(100, 90, 6, 6, "#05070c");
+      // brass plate & shutter lever
+      r(68, 99, 22, 7, "#c9a03c"); r(70, 101, 18, 1, "#8a6a22"); r(70, 103, 8, 1, "#8a6a22"); r(80, 103, 6, 1, "#8a6a22");
+      r(50, 44, 2, 26, "#4a4f57"); const down = G.sending && G.sending.on.some(([a, b]) => T - G.sending.start >= a && T - G.sending.start < b);
+      r(down ? 44 : 46, down ? 46 : 40, 8, 3, "#a3402f"); r(48, 68, 6, 4, "#2b2f36");
+      if (F().handleOn){ const ph = F().lensTurning ? Math.floor(T * 4) % 2 : 0; r(102, 91, 8, 2, "#c9a03c"); r(108 - ph * 6, ph ? 85 : 91, 2, 8, "#c9a03c"); }
+      // lens
+      const lit = F().lampLit && (!G.sending || G.sending.on.some(([a, b]) => T - G.sending.start >= a && T - G.sending.start < b));
+      span(18, 82, y => 80 - (14 + 6 * Math.sin((y - 18) / 64 * Math.PI)), y => 80 + (14 + 6 * Math.sin((y - 18) / 64 * Math.PI)), lit ? "#c9a03c" : "#4d7486");
+      for (let y = 20; y < 82; y += 5){ const w = 14 + 6 * Math.sin((y - 18) / 64 * Math.PI); r(80 - w, y, w * 2, 2, lit ? "#ffe08a" : "#8fb8c8"); }
+      r(74, 46, 12, 16, "#1a1d24");
+      if (F().wickIn) r(79, 52, 2, 5, "#e8dcc0");
+      if (lit){ r(76, 46, 8, 16, "#ffe08a"); r(78, 48 + (Math.sin(T * 12) > 0 ? 1 : 0), 4, 10, "#ffffff"); }
+      if (F().lensTurning && lit){
+        const bx = ((T * 70) % 360) - 100;
+        ctx.fillStyle = "rgba(255,230,150,0.35)"; ctx.fillRect(bx, 0, 46, 66);
+        ctx.fillStyle = "rgba(255,240,190,0.25)"; ctx.fillRect(bx + 12, 0, 22, 66);
+      }
+      for (let k = 0; k < 3; k++) r(4 + k * 8, 100 + k * 7, 16, 2, "#4a4f57");
+    },
+    hot: () => [
+      { r: [92, 84, 22, 18], label: F().handleOn ? "Crank" : "Gear socket",
+        click: () => F().handleOn ? turnCrank() : msg("A heavy turning-gear beneath the lens. Its square socket is empty."),
+        use: id => {
+          if (id === "handle"){ consume("handle"); F().handleOn = true; SFX.clunk(); msg("You slot the square shank of the handle into the gear's socket. It seats with a satisfying clunk."); return true; }
+          return false;
+        } },
+      { r: [66, 97, 26, 11], label: "Brass plate", click: () => msg("Engraved on the pedestal:\n\nGULL'S REST LIGHT · EST. 1871\nCALL SIGN: SEE SIGNAL BOOK\nTO BE SHOWN IN MORSE BY THE SHUTTER") },
+      { r: [40, 36, 18, 38], label: "Shutter lever", click: () => {
+          if (G.sending) return msg("The signal is still going out. Wait for it.");
+          if (!F().lensTurning) return msg("A lever that snaps a shutter across the lamp, to flash signals. No use until the lamp is lit and the lens is turning.");
+          openPanel("shutter");
+        } },
+      { r: [58, 16, 44, 70], label: "The lamp", click: () => {
+          if (F().lampLit) return msg("The lamp burns fierce and white" + (G.won ? ", and the lens turns." : F().lensTurning ? ", and the lens turns. Now the call sign." : ". Now the lens must turn."));
+          msg("A great brass oil lamp inside a beehive of glass prisms. " + (F().wickIn ? "A fresh wick is fitted" : "The burner holds only a charred stump of wick") + ", and the reservoir is " + (F().oilIn ? "full." : "bone dry."));
+        }, use: id => lampUse(id) !== false },
+      { r: [0, 30, 58, 34], label: "The Teeth", click: () => msg(G.won ? "The ship is clawing away from the reef, out to open water." : "The black Teeth of the reef, white with surf. And beyond them, a ship's light, coming on.") },
+      { r: [0, 94, 30, 26], label: "Down to the watch room", nav: true, click: () => go("watch") }
+    ]
+  }
+};
+
+function drawMap(){
+  const c = document.getElementById("mapcv").getContext("2d");
+  const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  R(0, 0, 80, 60, "#c9b28a");
+  for (let y = 0; y < 60; y++) for (let x = 0; x < 80; x++) if (hash(x + 500, y) < 0.08) R(x, y, 1, 1, "#b8a078");
+  // island outline (pencil)
+  for (let y = 6; y < 56; y++){
+    const half = 30 - Math.abs(y - 30) * 0.45 + Math.sin(y * 0.7) * 2;
+    const x0 = Math.round(40 - half), x1 = Math.round(40 + half);
+    R(x0, y, 1, 1, "#6a5a40"); R(x1, y, 1, 1, "#6a5a40");
+  }
+  // landmarks
+  R(38, 54, 5, 5, "#6a5a40");                                   // jetty
+  R(31, 27, 7, 5, "#6a5a40"); R(32, 25, 5, 2, "#6a5a40");        // cottage
+  R(54, 10, 3, 9, "#a3402f"); R(53, 8, 5, 2, "#6a5a40");         // tower
+  R(64, 42, 3, 3, "#3d2716");                                    // cave
+  // the route, with a dot at every turn
+  const pts = [[40, 52], [40, 40], [22, 40], [22, 24], [34, 24], [34, 30]];
+  for (let k = 0; k < pts.length - 1; k++){
+    const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let i = 0; i <= n; i += 2) R(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 1, 1, "#3d2716");
+    R(x0 - 1, y0 - 1, 3, 3, "#a3402f");
+    const dx = Math.sign(x1 - x0), dy = Math.sign(y1 - y0), mx = Math.round((x0 + x1) / 2), my = Math.round((y0 + y1) / 2);
+    R(mx, my, 1, 1, "#3d2716"); R(mx - dy - dx, my - dx - dy, 1, 1, "#3d2716"); R(mx + dy - dx, my + dx - dy, 1, 1, "#3d2716");
+  }
+  R(33, 29, 3, 3, "#a3402f");
+  R(37, 51, 1, 1, "#3d2716"); R(43, 51, 1, 1, "#3d2716"); R(38, 50, 5, 1, "#3d2716");
+}
+
+const KL_EVENTS = [
+  [90,   "Thunder rolls in off the sea, close enough to feel in your teeth."],
+  [360,  "The rain thickens. A slate tears loose from a roof and goes skittering into the dark."],
+  [630,  "Far out beyond the reef, a pinprick of light: a ship's masthead lantern, labouring through the swell."],
+  [990,  "The ship's light is closer now. She's running for the sound, blind to the Teeth."],
+  [1350, "Lightning. For an instant you see her: a two-masted packet, heading straight for the reef."],
+  [1620, "The ship is almost on the Teeth. Three minutes, no more."]
+];
+
+function klHint(){
+  let h;
+  if (!has("lantern")) h = "That storm lantern on the jetty post would be worth taking.";
+  else if (!has("matches") && !F().lanternLit) h = "Kitchens keep matches. Try the dresser drawer in the cottage.";
+  else if (!F().lanternLit) h = "Select the matches in your bag, then click the lantern.";
+  else if (!F().metKeeper) h = "Someone may be down in the sea cave. Take the steps from the cliff path.";
+  else if (!has("map") && !F().doorOpen && !has("key")) h = F().rugMoved ? (F().boardUp ? "Take the folded paper from under the floorboard." : "Click the loose floorboard.") : "The logbook mentions a board. Move the rug in the bedroom.";
+  else if (!has("key") && !F().doorOpen) h = !F().boxOpen
+    ? (F().seen_strongbox ? "Open the sketch map from your bag. Follow the dotted route from the jetty: each straight stretch between dots is one arrow (↑ ← ↓ →) on the strongbox." : "There's a trapdoor in the kitchen floor. Take your lit lantern down.")
+    : "Take the key from the strongbox.";
+  else if (!F().doorOpen) h = "Use the key on the lighthouse door.";
+  else if (!F().boardsOff) h = has("crowbar") ? "Use the crowbar on the boarded doorway in the cave." : "There's a crowbar in the shed.";
+  else if (!has("oilcan") && !F().oilIn) h = "Take the oil can from the store behind the boards.";
+  else if (!F().chestOpen) h = F().seen_chest ? "Count the boathouse flags by colour. Read the counts in the order of the stripes on the chest lid: blue, red, white, yellow." : "There's a boathouse at the far end of the jetty pier.";
+  else if (!has("wick") && !F().wickIn) h = "Take the wick from the open sea chest. Take the cipher wheel too.";
+  else if (!F().gullGone) h = has("bread") ? "Use the bread on the gull." : "The gull loves bread. There's a heel on the kitchen table.";
+  else if (!has("handle") && !F().handleOn) h = "Take the handle from the empty nest.";
+  else if (!F().hatchOpen) h = F().seen_slate ? "The Teeth are the four black rocks off the jetty. Shift each slate letter back 4: open the cipher wheel from your bag, turn it until inner A sits under outer E, then read each slate letter on the outer ring and the answer beneath it." : "Climb past the landing to the watch room. Read the slate.";
+  else if (!F().wickIn) h = "Use the wick on the lamp.";
+  else if (!F().oilIn) h = "Use the oil can on the lamp.";
+  else if (!F().lampLit) h = "Use the matches on the lamp.";
+  else if (!F().handleOn) h = "Use the crank handle on the gear socket.";
+  else if (!F().lensTurning) h = "Click the crank!";
+  else if (!has("signalbook")) h = F().seen_fogcab ? "The logbook gives the order: boiler, then line, then horn. Read those three gauges in the fog-signal house: 6, 2, 9." : "The call sign is in the signal book, locked in the fog-signal house on the cliff path.";
+  else if (!has("morse")) h = "There's a Morse card pinned by the telegraph in the watch room.";
+  else h = "The call sign is G R. G is — — · and R is · — ·. On the shutter lever: Long, Long, Short, Next letter, Short, Long, Short, then Send.";
+  if (F().metKeeper && !F().keeperWarm && G.loc.blanket !== "used" && Math.random() < 0.4) h += " (The keeper looks frozen. A blanket would be kind.)";
+  return h;
+}
+
+function keeperWin(){
+  G.shipX = shipPos().x; award("signal", 10);
+  win("G... R... Gull's Rest.\n\nOut in the murk, the ship's masthead lantern dips twice: understood. Then, slowly, impossibly, her lights swing away from the Teeth and claw for open water.", 5500);
+}
+
+// extra scene behaviour that the engine handles (dark rooms, first meeting)
+KL_SCENES.cave.darkMsg = () => "The steps drop away into pitch blackness, slick with spray." + (has("lantern") ? " You'd need to light your lantern first." : " Without a light, you'd break your neck.");
+KL_SCENES.store.darkMsg = KL_SCENES.cave.darkMsg;
+KL_SCENES.cellar.darkMsg = () => "The ladder drops into a cellar as black as pitch." + (has("lantern") ? " You'd need to light your lantern first." : " Without a light, you'd break your neck.");
+KL_SCENES.cave.onEnter = () => { if (!F().metKeeper){ F().metKeeper = true; addMsg("\"Who's that? Bring that light here. Mind the weed, it's slick as sin!\" A weathered woman in oilskins squints up at you, clutching her ankle: the keeper."); } };
+
+const DIGITS = "0123456789".split(""), ALPHA = [...Array(26)].map((_, i) => LET(i));
+const SHUTTER_BTN = "padding:8px 14px;font-size:16px";
+const GAME = {
+  id: "keepers-light", title: "The Keeper's Light", subtitle: "A pixel escape", difficulty: "Normal",
+  minutes: 30, sequel: { id: "keepers-light-2", title: "The Drowned Bell" }, hints: Infinity, clockLabel: "Ship reaches the Teeth in", accent: "#f0b44c", darkScenes: true,
+  intro: [
+    "You are the relief keeper, rowed out to Gull's Rest through a rising gale. Tonight the packet <i>Ellen Rowe</i> is due round the Teeth, the reef that guards the sound, and she will steer by the light.",
+    "As your boat grinds against the jetty, you look up. The lighthouse is dark."
+  ],
+  goal: "Locks, codes and a cipher stand between you and the lamp. You have 30 minutes before the ship reaches the reef.",
+  start: "jetty",
+  startMsg: "An old storm lantern hangs from the mooring post.",
+  locs: { lantern: "jetty", bread: "kitchen", note: "kitchen", matches: "hidden", key: "hidden", logbook: "bedroom",
+    blanket: "bedroom", crowbar: "shed", oilcan: "store", wick: "hidden", handle: "landing", map: "hidden", wheel: "hidden", morse: "watch", signalbook: "hidden" },
+  hasLight: () => has("lantern") && F().lanternLit,
+  events: KL_EVENTS,
+  eventSfx: () => SFX.thunder(0.4),
+  loseMsg: "Across the water comes a sound you will hear for the rest of your life: the long, splintering groan of a hull on rock.",
+  winTitle: "The light is lit",
+  winText: () => F().keeperWarm
+    ? "At dawn the lifeboat crew carries Morwen up from the cave, wrapped in her own blanket and grumbling at the fuss. She looks at you, then at the light still turning overhead. \"Not bad,\" she says, \"for a first night.\""
+    : "At first light the lifeboat crew finds Morwen in the cave, shivering half to death but alive. She looks up at the light still turning, and nods once.",
+  loseTitle: "The light was dark",
+  loseText: "The Ellen Rowe struck the Teeth while Gull's Rest stood dark. Try again, and be quicker.",
+  rank: s => s >= 100 ? "Principal Keeper" : s >= 80 ? "Assistant Keeper" : "Probationer",
+  items: ITEMS,
+  env: {
+    jetty:    { hiss: .32, wind: .35, low: .9 },
+    path:     { hiss: .32, wind: .5,  low: .4 },
+    fog:      { hiss: .1,  wind: .2,  low: .2, drone: .1, muffle: 1500 },
+    yard:     { hiss: .32, wind: .4,  low: .25 },
+    kitchen:  { hiss: .2,  wind: .25, low: .08, muffle: 900 },
+    bedroom:  { hiss: .3,  wind: .3,  low: .08, muffle: 1400 },
+    shed:     { hiss: .32, wind: .3,  low: .1,  muffle: 1100 },
+    cave:     { wind: .2,  low: 1.2, muffle: 2200 },
+    store:    { wind: .08, low: .5,  muffle: 500 },
+    base:     { hiss: .08, wind: .55, low: .1,  muffle: 1200 },
+    landing:  { hiss: .3,  wind: .65, low: .3,  muffle: 5000 },
+    lamproom: { hiss: .45, wind: .35, low: .35, muffle: 7000 },
+    boathouse:{ hiss: .4,  wind: .3,  low: .8,  muffle: 2500 },
+    cellar:   { wind: .05, low: .1,  muffle: 400 },
+    watch:    { hiss: .3,  wind: .45, low: .2,  muffle: 3000 }
+  },
+  ambience: [
+    { every: [22, 45], flash: true, play: () => SFX.thunder(0.4 + Math.random() * 2) },
+    { every: [8, 16], scenes: ["jetty", "path", "cave", "boathouse", "lamproom"], play: () => SFX.wave() },
+    { every: [18, 35], scenes: ["jetty", "path", "yard", "landing", "boathouse"], play: () => SFX.gull() },
+    { every: [10, 20], scenes: ["cave", "store"], play: () => SFX.boom() },
+    { every: [2, 5], scenes: ["kitchen"], play: () => SFX.crackle() },
+    { every: [25, 45], scenes: ["base", "landing", "watch"], play: () => SFX.gust() }
+  ],
+  scenes: KL_SCENES,
+  combine(a, b){
+    const pair = [a, b].sort().join("+");
+    if (pair === "lantern+matches"){ lightLantern(); return true; }
+    if (pair === "lantern+oilcan"){ msg("The lantern is already full of oil."); return true; }
+    if (pair === "map+wheel" || pair === "logbook+signalbook"){ msg("Interesting, but they don't fit together."); return true; }
+    return false;
+  },
+  onLoad(){ G.sending = null; },
+  hint: klHint,
+  panels: {
+    chest: {
+      kind: "dial", title: "Sea chest padlock", symbols: DIGITS, count: 4, answer: ["2", "4", "1", "3"],
+      above: `<div class="pnote">Four stripes are painted across the lid, left to right:</div><div style="display:flex;border:3px solid #3d2716;margin:6px auto 10px">${["#3a5a9a", "#a3402f", "#e8e4d8", "#e0b030"].map(c => `<span style="width:30px;height:18px;display:block;background:${c}"></span>`).join("")}</div>`,
+      note: "A brass four-digit combination padlock.",
+      solved: () => F().chestOpen,
+      onSolve(){ F().chestOpen = true; G.loc.wick = "boathouse"; G.loc.wheel = "boathouse"; award("chest", 10); msg("Click. The padlock springs open. You heave up the lid: inside, wrapped in oilcloth, lie spare lamp wicks and a brass cipher wheel."); }
+    },
+    hatch: {
+      kind: "dial", title: "Hatch lock", symbols: ALPHA, count: 5, answer: ["L", "I", "G", "H", "T"],
+      note: "Five lettered brass rings. The hatch to the lamp room won't move without the word.",
+      solved: () => F().hatchOpen,
+      onSolve(){ F().hatchOpen = true; award("hatch", 10); msg("L. I. G. H. T. The last ring clicks home, the lock gives, and the hatch swings up. Cold air and the roar of rain pour down from the lamp room."); }
+    },
+    strongbox: {
+      kind: "seq", title: "Strongbox: arrow lock", length: 5, answer: ["U", "L", "U", "R", "D"],
+      buttons: [{ id: "U", label: "↑ Up", short: "↑" }, { id: "L", label: "← Left", short: "←" }, { id: "D", label: "↓ Down", short: "↓" }, { id: "R", label: "→ Right", short: "→" }],
+      note: "A directional lock. Push the knob the right five ways and the shackle drops.",
+      wrong: "The shackle stays shut, and the lock clicks back to the start.",
+      solved: () => F().boxOpen,
+      onSolve(){ F().boxOpen = true; G.loc.key = "cellar"; award("strongbox", 10); msg("The shackle drops free. Inside the strongbox, on a bed of felt: a heavy brass key stamped TOWER."); }
+    },
+    slate: {
+      kind: "info",
+      html: `<div style="background:#1d2420;border:10px solid #5a3b24;padding:14px 30px;color:#e8e4d8;font-size:24px;letter-spacing:.3em;text-shadow:0 0 3px rgba(255,255,255,.6);font-family:'Segoe Print','Comic Sans MS',cursive;line-height:1.6">HATCH:<br>P M K L X<br><span style="font-size:15px;letter-spacing:.08em">&larr; back by the Teeth</span></div>`,
+      note: "Chalk, in Morwen's square hand."
+    },
+    wheel: { kind: "wheel", title: "Cipher wheel", note: "Outer ring: coded letters. Inner ring: plain letters." },
+    morsecard: {
+      kind: "info", title: "Morse card",
+      html: () => `<div style="display:grid;grid-template-columns:repeat(4,auto);gap:3px 18px;background:#e8e4d8;color:#1a1408;padding:12px 18px;border:3px solid #8a7a50;font-size:15px;text-align:left">${Object.entries(MORSE).map(([k, v]) => `<div><b>${k}</b>&nbsp; ${v.replace(/\./g, "·").replace(/-/g, "—")}</div>`).join("")}</div>`,
+      note: "· short &nbsp; — long. Pinned by the telegraph for Morwen's weekly report."
+    },
+    shutter: {
+      kind: "info", title: "Signal shutter",
+      html: () => { const M = F().morse || []; return `<div style="min-width:16rem;min-height:1.6em;margin:0 auto 10px;padding:6px 12px;border:2px solid #8a6a22;background:#1a1408;color:#ffe08a;font-size:22px;letter-spacing:.1em;text-align:center">${M.length ? esc(prettyMorse(M)) : "&nbsp;"}</div>
+        <div class="dials"><button data-m="." style="${SHUTTER_BTN}">· Short</button><button data-m="-" style="${SHUTTER_BTN}">— Long</button><button data-m="/" style="${SHUTTER_BTN}">/ Next letter</button></div>
+        <div class="dials" style="margin-top:8px"><button data-m="clear" style="${SHUTTER_BTN}">Clear</button><button data-m="send" style="${SHUTTER_BTN};color:#ffe08a;border-color:#c9a03c">Send signal ▶</button></div>`; },
+      note: "Work the lever: short and long flashes. Mark the gap between letters.",
+      after(){
+        $pbody.querySelectorAll("button[data-m]").forEach(b => b.addEventListener("click", () => {
+          if (G.done) return;
+          const m = b.dataset.m, M = F().morse = F().morse || [];
+          if (m === "send") return sendSignal();
+          if (m === "clear") F().morse = [];
+          else if (M.length < 14 && !(m === "/" && (!M.length || M[M.length - 1] === "/"))){ M.push(m); if (m !== "/") tone(620, m === "." ? .12 : .3, { vol: .08 }); }
+          SFX.select(); renderPanel();
+        }));
+      }
+    },
+    map: {
+      kind: "info", title: "Sketch map",
+      html: `<canvas id="mapcv" width="80" height="60" style="width:240px;height:180px;display:block;margin:0 auto;image-rendering:pixelated;border:4px solid #8a7a50;box-shadow:0 6px 20px #000"></canvas>`,
+      note: "Pencil on brown paper. Scrawled beneath: \"My way home. —M.\"",
+      after: drawMap
+    },
+    fogcab: {
+      kind: "dial", title: "Signal cabinet", symbols: DIGITS, count: 3, answer: ["6", "2", "9"],
+      above: `<div class="pnote">Three numbered brass dials. A plate reads: DRILL SETTINGS.</div>`,
+      note: "Stamped under the dials: KEEPER'S DRILL ONLY.",
+      solved: () => F().fogOpen,
+      onSolve(){ F().fogOpen = true; G.loc.signalbook = "fog"; award("fog", 10); msg("The third dial clicks home and the cabinet door swings open. On the shelf inside lies the station's signal book, bound in blue cloth."); }
+    },
+    gauges: {
+      kind: "info", title: "Pressure gauges",
+      html: () => `<div style="display:flex;gap:18px;justify-content:center">${[["HORN", 9], ["BOILER", 6], ["LINE", 2]].map(([lb, v]) => { const a = -135 + v * 27; return `<div style="text-align:center;color:#e8dcc0;font-size:14px;letter-spacing:.1em"><svg viewBox="0 0 60 60" width="84" height="84"><circle cx="30" cy="30" r="27" fill="#e8e4d8" stroke="#c9a03c" stroke-width="5"/>${[...Array(11)].map((_, k) => { const t = (-135 + k * 27) * Math.PI / 180; return `<text x="${30 + Math.sin(t) * 18}" y="${30 - Math.cos(t) * 18 + 3}" font-size="6" text-anchor="middle" fill="#2a1d10">${k}</text>`; }).join("")}<line x1="30" y1="30" x2="${30 + Math.sin(a * Math.PI / 180) * 20}" y2="${30 - Math.cos(a * Math.PI / 180) * 20}" stroke="#a3402f" stroke-width="2.4" stroke-linecap="round"/><circle cx="30" cy="30" r="3" fill="#8a6a22"/></svg><div>${lb}</div></div>`; }).join("")}</div>`,
+      note: "Three gauges on the steam pipe, each needle set by hand for the weekly drill and left there."
+    },
+    signalbook: {
+      kind: "info", title: "Signal book: Gull's Rest",
+      html: `<div style="background:#e8e4d8;color:#1a1408;padding:14px 22px;border:3px solid #1e3a5a;font-family:Georgia,serif;font-size:16px;line-height:1.6;text-align:left;max-width:22rem">
+        <b>STATION: GULL'S REST LIGHT</b><br>Character: white, revolving.<br>Fog signal: one blast every 30 seconds.<br><br>
+        <b>CALL SIGN (by lamp shutter):</b><br><span style="font-size:26px;letter-spacing:.3em">G R</span><br><br>
+        <i>To be sent in Morse when a vessel stands into danger.</i></div>`
+    }
+  }
+};
+</script>
+<script>boot();</script>
+</body>
+</html>
